@@ -101,7 +101,8 @@ def test_extract_features(wav):
     run('''
         import sys, numpy as np
         from ozen.analysis.acoustic import extract_features, estimate_speaker_params
-        assert estimate_speaker_params(sys.argv[1])['prepared'] == {'fake': {'base': 500.0}}
+        assert estimate_speaker_params(sys.argv[1])['prepared'] == {'fake': {'base': 500.0, 'of': 'a.wav'}}
+        assert estimate_speaker_params(sys.argv[1], method_options={'fake': {'base': 9.0}})['prepared']['fake']['base'] == 9.0
         f = extract_features(sys.argv[1], formant_method='fake',
                              method_settings={'base': 500.0, 'shift': 10.0})
         assert (f.formants['F1'] == 510).all() and np.isnan(f.formants['F3']).all()
@@ -139,6 +140,29 @@ t = float(w._features.times[20])
 assert w._spectrogram._get_acoustic_values_at_time(t)['F1'] == '500 Hz (bw:60, se:2.5)'
 
 # options reach the method, and change what is on screen
+get_method('fake').dialog_result = ({'shift': 25.0}, None)
+w._method_options_btn.click()
+wait(lambda: ready() and (w._features.formants['F1'] == 525).all())
+
+# an option the whole-file pass depends on: it runs again, first
+assert w._method_options_btn.text() == 'Base 500.0'
+get_method('fake').dialog_result = ({'shift': 25.0, 'base': 600.0}, None)
+w._method_options_btn.click()
+wait(lambda: ready() and (w._features.formants['F1'] == 625).all())
+assert w._method_options_btn.text() == 'Base 600.0'
+
+# another recording, opened while the first one's pass is still running,
+# waits for its own
+get_method('fake').dialog_result = ({'slow': True}, None)
+w._method_options_btn.click()
+import shutil
+other = sys.argv[1].replace('a.wav', 'b.wav')
+shutil.copy(sys.argv[1], other)
+w._load_audio_file(other)
+wait(ready)
+assert w._prepared('fake')['of'] == 'b.wav' and w._method_options == {}
+wait(lambda: not w._plugin_jobs)
+assert w._prepared('fake')['of'] == 'b.wav'
 get_method('fake').dialog_result = ({'shift': 25.0}, None)
 w._method_options_btn.click()
 wait(lambda: ready() and (w._features.formants['F1'] == 525).all())

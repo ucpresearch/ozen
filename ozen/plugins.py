@@ -41,7 +41,8 @@ class FormantMethod:
     Three kinds of values, all plain picklable data:
 
     * *prepared*: what :meth:`prepare` learned from the whole recording, once
-      per file ({} when it failed);
+      per file, and again when the options it depends on change ({} when it
+      failed);
     * *options*: what the user chose in :meth:`edit_options` for this
       recording ({} = nothing);
     * *settings*: the two resolved into what :meth:`track` and
@@ -59,7 +60,7 @@ class FormantMethod:
 
     # ── in a worker process ──────────────────────────────────────────
 
-    def prepare(self, audio_path: str) -> dict:
+    def prepare(self, audio_path: str, options: dict) -> dict:
         """Look at the whole recording once, before anything is measured."""
         return {}
 
@@ -83,6 +84,15 @@ class FormantMethod:
         raise NotImplementedError
 
     # ── in the application ───────────────────────────────────────────
+
+    def prepare_key(self, options: dict) -> tuple:
+        """The part of *options* that :meth:`prepare` depends on: when it
+        changes, the recording is prepared again."""
+        return ()
+
+    def options_label(self, prepared: dict, options: dict) -> str:
+        """Text of the Options button, e.g. to show what is switched on."""
+        return "Options…"
 
     def settings(self, prepared: dict, options: dict) -> dict:
         return dict(options)
@@ -196,12 +206,15 @@ def measure_job(method_id: str, audio_path: str, intervals: list, display: dict,
     return get_method(method_id).measure(audio_path, intervals, display, settings) or []
 
 
-def prepare_methods(audio_path: str) -> dict[str, dict]:
-    """``{method id: prepared}``; {} for a method that failed."""
+def prepare_methods(audio_path: str, options: dict[str, dict] | None = None) -> dict[str, dict]:
+    """``{method id: prepared}``; {} for a method that failed.
+
+    *options*: what the user chose, by method id.
+    """
     out = {}
     for method in formant_methods():
         try:
-            out[method.id] = method.prepare(audio_path) or {}
+            out[method.id] = method.prepare(audio_path, (options or {}).get(method.id, {})) or {}
         except Exception as e:
             print(f"{method.label}: preparing the recording failed: {e}", file=sys.stderr)
             out[method.id] = {}

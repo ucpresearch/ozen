@@ -1,5 +1,8 @@
 """A small plugin for the tests: constant formants, one extra field."""
 
+import os
+import time
+
 import numpy as np
 
 from ozen.plugins import FormantMethod
@@ -12,8 +15,16 @@ class Fake(FormantMethod):
     options_tip = "Shift F1"
     dialog_result = None    # what edit_options "chooses"
 
-    def prepare(self, audio_path):
-        return {'base': 500.0}
+    def prepare(self, audio_path, options):
+        if options.get('slow'):
+            time.sleep(1.5)
+        return {'base': options.get('base', 500.0), 'of': os.path.basename(audio_path)}
+
+    def prepare_key(self, options):
+        return (options.get('base'), options.get('slow'))
+
+    def options_label(self, prepared, options):
+        return f"Base {prepared.get('base')}"
 
     def track(self, audio_path, times, region, settings):
         n = len(times)

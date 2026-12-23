@@ -483,10 +483,10 @@ class ExportFigureDialog(QDialog):
         }
 
 
-def _speaker_prepass_job(audio_path: str) -> dict:
+def _speaker_prepass_job(audio_path: str, method_options: dict) -> dict:
     """Picklable subprocess entry point for the speaker pre-pass."""
     from ozen.analysis.acoustic import estimate_speaker_params as _esp
-    return _esp(audio_path)
+    return _esp(audio_path, method_options=method_options)
 
 
 class _EstimateSpeakerThread(QThread):
@@ -500,14 +500,15 @@ class _EstimateSpeakerThread(QThread):
     result_ready = pyqtSignal(dict)
     error = pyqtSignal(str)
 
-    def __init__(self, audio_path):
+    def __init__(self, audio_path, method_options: dict):
         super().__init__()
         self.audio_path = audio_path
+        self._method_options = method_options
 
     def run(self):
         try:
             future = get_subprocess_pool().submit(
-                _speaker_prepass_job, str(self.audio_path))
+                _speaker_prepass_job, str(self.audio_path), self._method_options)
             self.result_ready.emit(future.result() or {})
         except Exception as e:
             self.error.emit(str(e))
@@ -682,7 +683,7 @@ class MainWindow(QMainWindow):
         # points inside a tier's intervals replace the dense formant track.
         self._vowel_displays: dict[str, dict] = {}
         # Plugins' background work, kept alive until it ends
-        self._plugin_jobs: list[PoolJob] = []
+        self._plugin_jobs: list[QThread] = []
 
         # Review mode (File > Review a Results Table...): the panel lives in
         # a bottom dock, created on first use.  A row opened while its
@@ -1666,10 +1667,11 @@ class MainWindow(QMainWindow):
             self._global_undo_stack.clear()
             self._clear_redo()
             self._features = None
-            self._speaker_params = None
+            self._drop_speaker_estimation()
             self._pending_feature_extraction = None
             self._method_options = {}
             self._vowel_displays = {}
+            self._update_method_options_button()
             self._spectrogram.set_vowel_rows(None, None)
             # New file → drop the entire tile cache.  The params key
             # includes the path + mtime, but an explicit clear is
@@ -1813,14 +1815,17 @@ class MainWindow(QMainWindow):
     def _run_plugin_job(self, job: PoolJob, on_done, on_error):
         job.result_ready.connect(on_done)
         job.error.connect(on_error)
+        self._keep_until_done(job)
+        job.start()
 
+    def _keep_until_done(self, job: QThread):
+        """Hold a reference to a running thread, which must outlive its work."""
         def ended():
             job.wait()    # really over, so dropping it is safe
             if job in self._plugin_jobs:
                 self._plugin_jobs.remove(job)
-        job.finished.connect(ended)
         self._plugin_jobs.append(job)
-        job.start()
+        job.finished.connect(ended)
 
     def _ensure_speaker_estimation(self):
         """Start the speaker pre-pass if it hasn't already run for this file.
@@ -1836,14 +1841,37 @@ class MainWindow(QMainWindow):
         if self._speaker_thread is not None and self._speaker_thread.isRunning():
             return  # already running
         self._status_bar.showMessage("Running speaker pre-pass...")
-        self._speaker_thread = _EstimateSpeakerThread(self._extraction_path)
+        self._speaker_thread = _EstimateSpeakerThread(
+            self._extraction_path, {k: dict(v) for k, v in self._method_options.items()})
         self._speaker_thread.result_ready.connect(self._on_speaker_params_ready)
         self._speaker_thread.error.connect(self._on_speaker_params_error)
         self._speaker_thread.start()
 
+    def _drop_speaker_estimation(self):
+        """Forget the pre-pass: another recording, or options it depends on
+        changed.  One still running is left to finish unheard, so its result
+        can't be taken for the new one's."""
+        self._speaker_params = None
+        thread, self._speaker_thread = self._speaker_thread, None
+        if thread is not None and thread.isRunning():
+            for sig in (thread.result_ready, thread.error):
+                try:
+                    sig.disconnect()
+                except (TypeError, RuntimeError):
+                    pass
+            self._keep_until_done(thread)
+
+    def _update_method_options_button(self):
+        method_id = self._formant_method()
+        if method_id == 'burg':
+            return
+        self._method_options_btn.setText(get_method(method_id).options_label(
+            self._prepared(method_id), self._method_options.get(method_id, {})))
+
     def _on_speaker_params_ready(self, params: dict):
         """Cache speaker params and flush any pending feature extraction."""
         self._speaker_params = params or {}
+        self._update_method_options_button()
         messages = [m for m in (method.prepared_message(self._prepared(method.id))
                                 for method in self._formant_methods) if m]
         if messages:
@@ -1886,6 +1914,10 @@ class MainWindow(QMainWindow):
         if not options_changed and not display_changed:
             return
         self._method_options[method.id] = new_options
+        if method.prepare_key(new_options) != method.prepare_key(options):
+            self._drop_speaker_estimation()
+            self._ensure_speaker_estimation()
+        self._update_method_options_button()
         if new_display:
             self._vowel_displays[method.id] = new_display
         else:
@@ -1957,6 +1989,7 @@ class MainWindow(QMainWindow):
             tip = get_method(method_id).options_tip
             self._method_options_btn.setToolTip(tip)
             self._method_options_btn.setEnabled(bool(tip))
+            self._update_method_options_button()
         # Swap the slot contents: index 0 = Voice preset combo, 1 = Options btn.
         self._formant_slot.setCurrentIndex(1 if is_plugin else 0)
         # Hide the "Voice:" label under a plugin's method — it doesn't apply.

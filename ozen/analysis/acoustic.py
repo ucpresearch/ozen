@@ -173,6 +173,7 @@ def estimate_speaker_params(
     audio_path: str | Path,
     pitch_floor: float = 75.0,
     pitch_ceiling: float = 600.0,
+    method_options: dict | None = None,
 ) -> dict:
     """Estimate speaker-specific parameters from an audio file.
 
@@ -180,7 +181,8 @@ def estimate_speaker_params(
       percentile F0 (rounded to 5 Hz), from praatfan — used for Ozen's own
       pitch / intensity extraction.
     - ``prepared``: what each plugin formant method learned from the whole
-      file (``FormantMethod.prepare``), by method id.
+      file (``FormantMethod.prepare``), by method id; *method_options* are
+      the options chosen for them, by method id.
 
     Returns:
         Dict with those keys; values are ``None`` where estimation failed
@@ -216,7 +218,7 @@ def estimate_speaker_params(
     return {
         'pitch_floor': est_floor,
         'pitch_ceiling': est_ceiling,
-        'prepared': prepare_methods(str(audio_path)),
+        'prepared': prepare_methods(str(audio_path), method_options),
     }
 
 
