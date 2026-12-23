@@ -30,6 +30,46 @@ class AudioData:
             return self.samples
         return np.mean(self.samples, axis=1)
 
+    def cut_range(self, start: float, end: float) -> np.ndarray:
+        """Remove samples in [start, end) and return them as a float32 copy.
+
+        The copy lets the caller park the slice on an undo stack without
+        keeping a view into the (now-different) ``samples`` array alive.
+        ``samples`` and ``duration`` are updated in place.
+        """
+        if end <= start:
+            return np.zeros((0,) if self.samples.ndim == 1 else (0, self.channels),
+                            dtype=np.float32)
+        start = max(0.0, start)
+        end = min(self.duration, end)
+        i0 = int(round(start * self.sample_rate))
+        i1 = int(round(end * self.sample_rate))
+        if i1 <= i0:
+            return np.zeros((0,) if self.samples.ndim == 1 else (0, self.channels),
+                            dtype=np.float32)
+
+        removed = self.samples[i0:i1].astype(np.float32, copy=True)
+        self.samples = np.concatenate([self.samples[:i0], self.samples[i1:]])
+        self.duration = len(self.samples) / self.sample_rate
+        return removed
+
+    def insert_samples(self, t: float, samples: np.ndarray) -> None:
+        """Insert ``samples`` at time ``t``.
+
+        Caller is responsible for sample-rate / channel-count compatibility
+        — this method does not validate (the paste handler in main_window
+        gives a better error message at the right place).  Casts to the
+        existing dtype so downstream consumers don't see a sudden float32
+        block in a float64 buffer.
+        """
+        if samples.size == 0:
+            return
+        t = max(0.0, min(self.duration, t))
+        i = int(round(t * self.sample_rate))
+        block = samples.astype(self.samples.dtype, copy=False)
+        self.samples = np.concatenate([self.samples[:i], block, self.samples[i:]])
+        self.duration = len(self.samples) / self.sample_rate
+
 
 def load_audio(file_path: str | Path) -> AudioData:
     """

@@ -1,0 +1,241 @@
+---
+title: "2. Exploring Audio"
+subtitle: "Navigate, zoom, and play your audio"
+---
+
+## Overview
+
+In this section, you'll learn essential navigation techniques:
+
+- Placing the cursor
+- Selecting audio regions
+- Zooming in and out
+- Panning the view
+- Playing audio
+
+## The Interface Layout
+
+After loading audio, you'll see four main areas:
+
+- **Waveform** (top) --- Shows amplitude over time
+- **Spectrogram** (middle) --- Shows frequency content over time
+- **Annotation editor** (bottom) --- For transcription (covered in section 4)
+- **Control panel** (right side) --- Overlay checkboxes, backend selector, formant preset
+
+The waveform and spectrogram share a synchronized time axis. Zooming or panning in one updates the other.
+
+## Placing the Cursor
+
+The cursor is a vertical red line that shows the current time position.
+
+::: {.tutorial-steps}
+1. **Click anywhere** on the waveform or spectrogram
+
+2. The **red cursor line** appears at that time position
+
+   ![Cursor placement](../screenshots/tutorial-02-cursor-placement.png){.screenshot}
+
+3. The cursor position updates in all three panels (waveform, spectrogram, annotation editor) simultaneously
+:::
+
+## Selecting Audio Regions
+
+Select a time range to play or analyze a specific section:
+
+::: {.tutorial-steps}
+1. **Click and drag** across the waveform or spectrogram
+
+2. A **blue highlighted region** shows your selection
+
+   ![Selected region](../screenshots/tutorial-02-selection.png){.screenshot}
+
+3. Release the mouse to finalize the selection
+
+4. A **green play button** (triangle) appears at the lower left of the spectrogram selection
+
+5. The selection remains until you click elsewhere or press Escape
+:::
+
+::: {.callout-note}
+Clicking on the spectrogram always starts a new selection. There is no click-to-play behavior inside an existing selection --- use the green play button instead.
+:::
+
+::: {.callout-try}
+Try selecting a single word or syllable in your audio. The selection will be useful for playback (next section).
+:::
+
+**Keyboard shortcut:**
+
+- **Escape** --- Clear selection and deselect any annotation interval
+
+## Zooming
+
+Zooming lets you see fine-grained detail in the audio.
+
+### Arrow Keys
+
+::: {.tutorial-steps}
+1. Press **Up arrow** to zoom in (expands time scale)
+
+2. Press **Down arrow** to zoom out (compresses time scale)
+
+3. Arrow key zoom is centered on the **visible window center**
+:::
+
+### Mouse Wheel
+
+::: {.tutorial-steps}
+1. Position the mouse over the waveform or spectrogram
+
+2. **Scroll up** to zoom in, **scroll down** to zoom out
+
+3. Mouse wheel zoom is centered on the **mouse pointer position**
+
+   ![Zoom demonstration](../screenshots/tutorial-02-zoom-demo.png){.screenshot}
+:::
+
+::: {.callout-tip}
+**Arrow keys** zoom centered on the visible window center, while **mouse wheel** zooms centered on the mouse pointer. Use whichever is more convenient for your workflow.
+:::
+
+### Zoom Levels
+
+You can zoom from:
+
+- **Maximum zoom out**: Entire audio file visible (e.g., 0--300s)
+- **Maximum zoom in**: Individual pitch periods visible (minimum 10ms window)
+
+::: {.callout-note}
+For files longer than 60 seconds, the spectrogram only computes for the visible time window when zoomed in. This prevents the UI from freezing on long recordings. Acoustic overlays auto-extract for files under 60 seconds.
+:::
+
+## Panning
+
+Pan the view to explore different parts of the audio horizontally.
+
+::: {.tutorial-steps}
+1. **Press Left/Right arrow keys** to pan left or right (10% of visible window per press)
+
+   OR
+
+2. **Horizontal scroll** (two-finger horizontal swipe on trackpad, or horizontal scroll wheel)
+:::
+
+## Playing Audio
+
+Play your audio or selected regions to hear what you're analyzing.
+
+### Play Selected Region
+
+::: {.tutorial-steps}
+1. **Select a region** by clicking and dragging
+
+2. Click the **green play button** at the lower left of the selection, or use the **Play** button in the toolbar
+
+3. Only the selected audio plays
+
+4. A **red playback cursor** tracks the current position during playback
+
+5. Press **Escape** to stop and deselect
+:::
+
+### Play Annotation Interval
+
+::: {.tutorial-steps}
+1. **Place the cursor** inside an annotation interval
+
+2. Press **P**
+
+3. The interval at the cursor position plays
+:::
+
+### Amplification
+
+The control panel includes an **amplification slider** (0--3x) that adjusts playback volume. This is useful for quiet recordings where you need to boost the signal without modifying the file.
+
+### Keyboard Shortcuts
+
+| Key | Action |
+|-----|--------|
+| <kbd>Escape</kbd> | Stop playback / deselect interval |
+| <kbd>P</kbd> | Play annotation interval at cursor |
+| <kbd>Up</kbd> | Zoom in |
+| <kbd>Down</kbd> | Zoom out |
+| <kbd>Left</kbd> | Pan left |
+| <kbd>Right</kbd> | Pan right |
+| Scroll wheel | Zoom in/out (centered on cursor) |
+| Horizontal scroll | Pan view |
+
+## Combining Navigation Techniques
+
+Efficient workflow combines all these techniques:
+
+::: {.tutorial-steps}
+1. **Zoom out** to see the full file (scroll wheel down or Down arrow)
+
+2. **Click** on an interesting region (e.g., a word or phrase)
+
+3. **Zoom in** on that region (scroll wheel up or Up arrow)
+
+4. **Select** a portion (click and drag)
+
+5. **Play the selection** (click the green play button)
+
+6. **Pan** to explore neighboring sounds (Left/Right arrows)
+
+7. **Zoom in further** to see individual pitch periods if needed
+:::
+
+## Practice Exercises
+
+Before moving to the next section, practice these skills:
+
+1. **Zoom in** to see a single word clearly
+2. **Select** that word and play it (green play button)
+3. **Place the cursor** in the middle of a vowel
+4. **Zoom in further** to see individual pitch periods
+5. **Pan left and right** to explore neighboring sounds
+6. **Zoom out** to see the full audio again
+
+::: {.callout-try}
+**Challenge:** Find three vowels in your audio. For each one:
+
+- Zoom to show just that vowel
+- Select it and play it back
+- Try adjusting the amplification slider to hear quiet sounds more clearly
+:::
+
+## Troubleshooting
+
+**Zoom is not working:**
+
+- Ensure the mouse is over the waveform or spectrogram area
+- Try using Up/Down arrow keys instead of the mouse wheel
+
+**Playback does not work:**
+
+- Ensure your audio output device is connected and not muted
+- Check that PortAudio is installed (`sudo apt install portaudio19-dev` on Ubuntu/Debian, `brew install portaudio` on macOS)
+- Check the terminal for error messages
+
+**Cursor jumps unexpectedly:**
+
+- This can happen if you click during playback
+- Press Escape to stop playback first, then click
+
+**Spectrogram is blank or slow on long files:**
+
+- Files longer than 60 seconds compute the spectrogram on demand when zoomed
+- Zoom in to a window of 60 seconds or less to trigger analysis
+- This is normal behavior for long recordings
+
+## What's Next?
+
+Now that you can navigate the audio, let's enable acoustic overlays to see pitch, formants, and intensity.
+
+**Next:** [3. Acoustic Analysis](03-acoustic-analysis.html) →
+
+---
+
+**Navigation:**
+[← Previous: Loading Audio](01-loading-audio.html) | [Tutorial Overview](index.html) | [Next: Acoustic Analysis →](03-acoustic-analysis.html)

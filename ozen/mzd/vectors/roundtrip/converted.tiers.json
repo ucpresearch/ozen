@@ -1,0 +1,1 @@
+{"tiers": [{"name": "A", "kind": "utterance", "speaker": "A", "intervals": [[0.0, 0.195, "", null], [0.195, 2.4, "dh-ah|dh-iy||the k-ae-t||cat aa-n|ao-n||on", {"u": 0}]]}], "untimed": [{"path": {"u": 0, "w": 0}, "label": "dh-ah||the"}, {"path": {"u": 0, "w": 1}, "label": "k-ae-t||cat"}, {"path": {"u": 0, "w": 2}, "label": "aa-n||on"}]}

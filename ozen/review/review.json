@@ -1,0 +1,49 @@
+{
+  "version": 4,
+  "about": "Review mode: step through the rows of a results table (one token per row) in Ozen and flag them. Shared by desktop Ozen (ozen/review/review.json) and ozen-web (src/lib/review/review.json) -- keep the two copies identical. Rules in REVIEW_SPEC.md; test vectors in review_cases.json.",
+  "roles": [
+    {"role": "audio", "aliases": ["audio", "audio_file", "audiofile", "audio_path", "sound", "sound_file", "soundfile", "wav", "wav_file", "wavfile", "recording", "file", "filename", "file_name", "path"]},
+    {"role": "textgrid", "aliases": ["textgrid", "text_grid", "textgrid_file", "textgrid_path", "tg", "tg_file", "grid"]},
+    {"role": "tier", "aliases": ["tier", "tier_name", "tiername"]},
+    {"role": "time", "aliases": ["time", "t", "time_s", "timestamp", "measurement_time", "point_time", "midpoint", "mid", "tmid"]},
+    {"role": "start", "aliases": ["start", "begin", "onset", "xmin", "tmin", "start_time", "begin_time", "start_s"]},
+    {"role": "end", "aliases": ["end", "offset", "xmax", "tmax", "stop", "end_time", "end_s"]},
+    {"role": "label", "aliases": ["label", "vowel", "phone", "phoneme", "segment", "ipa", "token", "text", "word"]},
+    {"role": "id", "aliases": ["id", "row_id", "token_id", "uid"]},
+    {"role": "tags", "aliases": ["flags", "tags", "row_flags", "issues", "warnings"]}
+  ],
+  "pair_aliases": {
+    "Pitch": ["f0", "pitch"],
+    "Intensity": ["intensity", "int"]
+  },
+  "view": {
+    "padding_s": 0.25,
+    "min_window_s": 0.5
+  },
+  "boundaries": {
+    "tolerance_s": 0.001,
+    "decimals": 6
+  },
+  "output": {
+    "flag": "review_flag",
+    "comment": "review_comment",
+    "time": "review_time",
+    "measure_prefix": "ozen_",
+    "time_decimals": 4,
+    "start": "review_start",
+    "end": "review_end"
+  },
+  "flags": [
+    {"value": "ok", "label": "OK", "key": "O"},
+    {"value": "bad", "label": "Bad", "key": "B"},
+    {"value": "unsure", "label": "Unsure", "key": "U"}
+  ],
+  "keys": {
+    "next": ["PageDown", "]"],
+    "prev": ["PageUp", "["],
+    "comment": ["C"],
+    "set_time": ["T"],
+    "set_start": ["S"],
+    "set_end": ["E"]
+  }
+}

@@ -1,0 +1,17 @@
+format: "aligner-doc/1"
+recording: "interview3"
+audio: "interview3.wav"
+times: "given"
+utterances:
+  - speaker: "A"
+    text: "so they're kind of spread out"
+    start: 0.195
+    end: 2.4
+  - speaker: "B"
+    text: "um-hum"
+    start: 2.1
+    end: 2.6
+  - speaker: "A"
+    text: "twenty five ten percent"
+    start: 2.9
+    end: 4.25

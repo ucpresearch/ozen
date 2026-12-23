@@ -1,0 +1,17 @@
+format: "aligner-doc/1"
+recording: "interview3"
+audio: "interview3.wav"
+language: "en-us"
+times: "given"
+utterances:
+  - speaker: "A"
+    text: "the cat on"
+    start: 0.195
+    end: 2.4
+    words:
+      - word: "the"
+        pron: ["dh ah", "dh iy"]
+      - word: "cat"
+        pron: ["k ae t"]
+      - word: "on"
+        pron: ["aa n", "ao n"]

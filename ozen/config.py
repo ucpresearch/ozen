@@ -160,6 +160,7 @@ DEFAULTS = {
     # -------------------------------------------------------------------------
     'playback': {
         'silence_padding': 0.3,  # Seconds of silence to append (prevents audio cutoff)
+        'lead_in': 0.5,  # Seconds of silence before playback when Lead-in is on
     },
 
     # -------------------------------------------------------------------------
@@ -173,6 +174,8 @@ DEFAULTS = {
         'auto_extract_max_duration': 60.0,  # Auto-extract for files under this duration (seconds)
         'acoustic_backend': 'auto',  # Options: 'auto', 'Praatfan (slow)', 'Praatfan (fast)', 'Praatfan (GPL)', 'Praat'
         'spectrogram_max_view_duration': 60.0,  # Only show spectrogram when view is ≤ this duration (seconds)
+        'feature_tile_seconds': 10.0,  # Feature-cache tile size. Smaller = finer-grained prefetch & faster first paint; larger = fewer jobs. 10s is a good default.
+        'min_view_duration': 0.1,    # Minimum zoomed-in view width (seconds). Prevents accidental zooms into millisecond-scale windows.
     },
 
     # -------------------------------------------------------------------------
@@ -338,6 +341,12 @@ def save_default_config(path: Path | str):
 
 # Load config on module import
 config = load_config()
+
+
+def add_defaults(section: str, defaults: dict):
+    """Add a plugin's config section; what the user's config file sets wins."""
+    DEFAULTS[section] = copy.deepcopy(defaults)
+    config[section] = _deep_merge(copy.deepcopy(defaults), config.get(section) or {})
 
 
 def reload_config(config_path: Path | str | None = None):

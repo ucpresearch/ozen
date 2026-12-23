@@ -32,4 +32,4 @@ ozen = "ozen.__main__:main"
 include = ["ozen*"]
 
 [tool.setuptools.package-data]
-ozen = ["resources/*.png"]
+ozen = ["resources/*.png", "visualization/overlays.json", "review/review.json", "mzd/LICENSE", "mzd/EDITING.md"]

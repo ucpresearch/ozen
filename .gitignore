@@ -1,5 +1,5 @@
 # Virtual environment
-.venv/
+.venv
 
 # Python
 __pycache__/
@@ -26,3 +26,4 @@ Thumbs.db
 *.mp3
 *.flac
 CLAUDE.md
+/notes/

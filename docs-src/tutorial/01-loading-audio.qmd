@@ -1,0 +1,197 @@
+---
+title: "1. Loading Audio"
+subtitle: "How to load audio files into the Ozen desktop application"
+---
+
+## Overview
+
+In this section, you will learn how to load audio files into Ozen using two methods:
+
+1. **Command line** -- pass files directly when launching Ozen (fastest)
+2. **File menu** -- open files from within the running application
+
+## Before You Start
+
+Make sure Ozen is installed and your Python environment is activated:
+
+```bash
+source .venv/bin/activate
+```
+
+Launch Ozen without any arguments to see the empty interface:
+
+```bash
+python -m ozen
+```
+
+You should see an empty window with the waveform, spectrogram, and annotation areas ready for input.
+
+![Empty interface](../screenshots/tutorial-01-empty-interface.png){.screenshot}
+
+## Method 1: Command Line (Recommended)
+
+The fastest way to load audio is to pass the file path when launching Ozen:
+
+::: {.tutorial-steps}
+1. **Open a terminal** and activate your Python environment
+
+2. **Run Ozen with your audio file:**
+
+   ```bash
+   python -m ozen recording.wav
+   ```
+
+3. **The application opens with audio loaded:**
+
+   - Waveform displays immediately
+   - Spectrogram is computed (on-demand for files longer than 60 seconds)
+   - Acoustic features are auto-extracted for files 60 seconds or shorter
+   - Window title updates to show the filename
+
+   ![Audio loaded successfully](../screenshots/tutorial-01-audio-loaded.png){.screenshot}
+:::
+
+You can also load a TextGrid annotation file at the same time:
+
+```bash
+python -m ozen recording.wav annotations.TextGrid
+```
+
+And you can specify annotation tiers and a custom config file:
+
+```bash
+python -m ozen recording.wav -t words,phones -c myconfig.yaml
+```
+
+::: {.callout-tip}
+The full set of CLI options:
+
+```
+python -m ozen [audio_file] [textgrid_file] [options]
+  --tiers, -t    Comma-separated tier names (e.g., -t words,phones)
+  --config, -c   Path to custom config file (YAML or JSON)
+```
+:::
+
+## Method 2: File Menu
+
+If Ozen is already running, you can open files from the menu:
+
+::: {.tutorial-steps}
+1. **Click File > Open Audio...** or press **Ctrl+O**
+
+2. **Select your audio file** in the native file dialog
+
+3. **Click "Open"**
+
+4. The audio loads and displays just like the command-line method
+:::
+
+::: {.callout-note}
+The file dialog filters for supported audio formats (WAV, FLAC, MP3, OGG, Opus, AIFF). If your file does not appear, check the format filter or select "All Files".
+:::
+
+To load a TextGrid into an already-running session, use **File > Open TextGrid / .mzd...** and select the `.TextGrid` file.
+
+## What You Should See
+
+After loading audio successfully, you should see:
+
+- **Waveform display** showing amplitude over time
+- **Time axis** with second markers
+- **Window title** showing the loaded filename
+- **Spectrogram** (for files under 60 seconds) or a prompt to zoom in for longer files
+- **Default annotation tiers** if configured (via `annotation.default_tiers` in your config or `--tiers` on the command line)
+
+![Successful audio load](../screenshots/tutorial-01-audio-loaded.png){.screenshot}
+
+## Supported Audio Formats
+
+Ozen supports common audio formats through the soundfile library (libsndfile):
+
+| Format | Extension | Notes |
+|--------|-----------|-------|
+| **WAV** | `.wav` | Recommended -- lossless, 16/24-bit PCM |
+| **FLAC** | `.flac` | Compressed and lossless |
+| **MP3** | `.mp3` | Lossy compression |
+| **OGG Vorbis** | `.ogg`, `.oga` | Open lossy compression format |
+| **Opus** | `.opus`, `.ogg` | Modern lossy codec, excellent quality at low bitrates |
+| **AIFF** | `.aiff`, `.aif` | Apple/SGI lossless format |
+
+::: {.callout-tip}
+For phonetic research, use **16-bit WAV files at 44.1 kHz or 48 kHz** sampling rate for best compatibility and analysis quality.
+:::
+
+## File Size and Duration
+
+There is no hard file-size limit, but behavior differs by duration:
+
+- **Short files** (under 60 seconds): Waveform, spectrogram, and all acoustic features load automatically
+- **Long files** (60 seconds and above): Waveform displays immediately; spectrogram and features are computed on-demand as you zoom into regions
+
+::: {.callout-note}
+For long files, zoom into the region of interest to trigger spectrogram computation. The application stays responsive because analysis is performed only for the visible window.
+:::
+
+## Loading a Different File
+
+To replace the current audio:
+
+1. Use **File > Open Audio...** (Ctrl+O) or relaunch with a new file path
+2. The previous audio is replaced
+
+::: {.callout-warning}
+Loading a new file clears all unsaved annotations and data points. Save your work first (Ctrl+S) or export it (see [Section 6: Exporting](06-exporting.html)).
+:::
+
+## Troubleshooting
+
+**File will not load:**
+
+- Check the file format -- use WAV if unsure
+- Ensure the file is not corrupted (try playing it in another application)
+- Check the terminal for error messages (Ozen prints diagnostics to standard output)
+
+**"Failed to decode audio" or similar error:**
+
+- The file may use an unsupported codec
+- Convert to WAV using Audacity, FFmpeg, or Praat:
+
+  ```bash
+  ffmpeg -i input.mp3 -ar 44100 -ac 1 output.wav
+  ```
+
+**File loads but no spectrogram:**
+
+- For files longer than 60 seconds, zoom in to trigger spectrogram analysis
+- Check that the acoustic backend is available (see the Backend dropdown in the control panel)
+- Check the terminal output for backend errors
+
+**No audio playback (Linux):**
+
+- Ensure PortAudio is installed: `sudo apt install portaudio19-dev`
+- Reinstall sounddevice after installing PortAudio: `uv pip install --force-reinstall sounddevice`
+
+## Practice Exercise
+
+Before moving to the next section, try:
+
+1. Load an audio file from the command line
+2. Load a different file using File > Open Audio...
+3. Load a file together with a TextGrid from the command line
+4. Observe how the waveform and spectrogram change for different recordings
+
+::: {.callout-tip}
+**Challenge:** Load two different recordings (e.g., speech vs. music) and notice the differences in waveform shape and spectrogram density.
+:::
+
+## What's Next?
+
+Now that you have audio loaded, let's learn how to navigate and explore it.
+
+**Next:** [2. Exploring Audio](02-exploring-audio.html)
+
+---
+
+**Navigation:**
+[Back to Tutorial Overview](index.html) | [Next: Exploring Audio](02-exploring-audio.html)

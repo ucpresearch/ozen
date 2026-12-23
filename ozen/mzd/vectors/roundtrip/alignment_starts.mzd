@@ -1,0 +1,60 @@
+format: "aligner-doc/1"
+recording: "a"
+audio: "a.wav"
+duration: 4
+language: "en-us"
+times: "aligned"
+substates: "starts"
+run: {from: "aligner-alignment/1", aligner_commit: "abc1234", audio_sha256: "0000000000000000000000000000000000000000000000000000000000000000", core: "0.0.1", edge_silence: "true", final_rung: "U3b_nc", rules: "given", starter: "built-in X", task: "loose"}
+utterances:
+  - text: "the k-ae-t"
+    start: 0.1
+    end: 1.6
+    words:
+      - word: "the"
+        pron: ["dh ah", "dh iy"]
+        pron_used: 1
+        start: 0.3
+        end: 0.79
+        phones:
+          - {phone: "dh", start: 0.3, end: 0.360001, substates: [0.3, 0.330001]}
+          - {phone: "iy", start: 0.360001, end: 0.79, substates: [0.360001, 0.503334, 0.646667]}
+      - token: "k ae t"
+        pron: ["k ae t"]
+        start: 0.81
+        end: 1.18
+        flags: ["moved", "deleted"]
+        slots: "k ae _ t"
+        phones:
+          - {phone: "k", start: 0.81, end: 0.9, substates: [0.81, 0.84, 0.87]}
+          - {phone: "ae", start: 0.9, end: 1.15, substates: [0.9, null, 1.025]}
+          - {phone: "ah", by: "aligner", start: 1.15, end: 1.18, substates: [1.15, 1.16, 1.17]}
+          - {phone: "t", deleted: "aligner", substates: [null, null, null]}
+    nonspeech:
+      - {kind: "filler", phone: "ns", start: 0.79, end: 0.81, substates: [0.79, 0.796667, 0.803333]}
+  - text: "w-eh-s-t and"
+    start: 2
+    end: 3.6
+    words:
+      - token: "w eh s t"
+        pron: ["w eh s t"]
+        form_from: "rule"
+        form_rules: ["t -> 0 / C _ ]"]
+        start: 2.2
+        end: 2.9
+        phones:
+          - {phone: "w", start: 2.2, end: 2.31, substates: [2.2, 2.255]}
+          - {phone: "eh", start: 2.31, end: 2.5, substates: [2.31, 2.373333, 2.436667]}
+          - {phone: "s", start: 2.5, end: 2.9, substates: [2.5, 2.633333, 2.766667]}
+          - {phone: "t", deleted: "rule", substates: [null, null, null]}
+      - word: "and"
+        pron: ["ah n d"]
+        form_from: "rule"
+        form_rules: ["d -> 0 / N _ ]"]
+        start: 3
+        end: 3.3
+        flags: ["pause"]
+        phones:
+          - {phone: "ah", start: 3, end: 3.1, substates: [3, 3.033333, 3.066667]}
+          - {phone: "n", start: 3.1, end: 3.3, substates: [3.1, 3.2]}
+          - {phone: "d", deleted: "rule", substates: [null, null, null]}

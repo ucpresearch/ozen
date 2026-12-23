@@ -1,0 +1,332 @@
+---
+title: "Acoustic Overlays"
+subtitle: "Visualize pitch, formants, intensity, and more"
+---
+
+## Overview
+
+Acoustic overlays display computed measurements directly on the spectrogram, enabling visual analysis of prosody, voice quality, and spectral properties. All acoustic measurements are computed via [praatfan](https://github.com/ucpresearch/praatfan-core-clean), with multiple backend options.
+
+![All acoustic overlays enabled](../screenshots/overlays-all.png)
+
+## Feature Extraction
+
+Overlays require acoustic features to be extracted from the loaded audio:
+
+- **Files 60 seconds or shorter**: Features are extracted automatically when the file is loaded.
+- **Files longer than 60 seconds**: Click the **Extract Features** button in the control panel, or zoom into a region of interest for on-demand extraction.
+
+### Backend Selection
+
+Choose an acoustic analysis backend from the **Backend** dropdown in the control panel:
+
+| Backend | Speed | License | Notes |
+|---------|-------|---------|-------|
+| praatfan | Slow | MIT | Pure Python, default |
+| praatfan-rust | Fast | MIT | Rust with Python bindings |
+| Praat | Medium | GPL | Original Praat via parselmouth |
+
+Changing the backend re-extracts all features automatically (for files under 60s).
+
+### Formant Presets
+
+Select a formant preset to adjust the maximum formant frequency for the speaker type:
+
+| Preset | Max Formant | Use Case |
+|--------|-------------|----------|
+| Female | 5500 Hz | Adult female speech (default) |
+| Male | 5000 Hz | Adult male speech |
+| Child | 8000 Hz | Children's voices |
+
+## Available Overlays
+
+Ozen provides eight acoustic overlays, each with a distinct color. Toggle them on and off using the checkboxes in the control panel on the right side of the window. Multiple overlays can be enabled simultaneously.
+
+| Overlay | Color | Style |
+|---------|-------|-------|
+| Pitch (F0) | Blue | Solid line with dots, right Y-axis |
+| Formants (F1-F4) | Red to Pink | Scatter dots, bandwidth-based coloring |
+| Intensity | Yellow | Solid line |
+| Center of Gravity (CoG) | Green | Solid line |
+| HNR | Purple | Dashed line |
+| Spectral Tilt | Orange | Solid line |
+| A1-P0 | Cyan | Solid line |
+| Nasal Murmur Ratio (NMR) | Brown | Dashed line |
+
+### Pitch (F0)
+
+**Display:** Blue line with dots, shown on a dedicated right Y-axis
+
+Fundamental frequency (F0) tracking shows vocal fold vibration rate, essential for analyzing intonation, tone, and stress patterns.
+
+**Key features:**
+
+- Log-scale display for perceptual uniformity
+- Curve breaks at unvoiced frames -- no misleading straight lines across voiceless gaps
+- Configurable display range (default 50-400 Hz)
+- Extraction range: 75-600 Hz (configurable via `analysis.default_pitch_floor` / `analysis.default_pitch_ceiling`)
+
+**Interpretation:**
+
+- Higher pitch = higher blue line
+- Dots mark detected pitch points
+- Missing segments indicate unvoiced sounds (like /s/, /t/, /k/)
+
+::: {.callout-tip}
+## Pitch Range Settings
+
+Adjust pitch display range for different speakers:
+
+- **Adult male**: 50-300 Hz
+- **Adult female**: 100-400 Hz
+- **Children**: 150-500 Hz
+
+Configure via `pitch.display_floor` and `pitch.display_ceiling` in your config file.
+:::
+
+### Formants (F1-F4)
+
+**Display:** Red dots, fading to pink with higher bandwidth
+
+Formant frequencies represent vocal tract resonances, critical for vowel identification and acoustic phonetics. The color encodes bandwidth: bright red means a narrow, well-defined resonance; pink means a wider, less certain one.
+
+**Parameters:**
+
+- Number of formants: 5 (tracks F1-F4, ignores F5)
+- Max formant: depends on preset (5000-8000 Hz)
+- Time step: 10 ms
+- Pre-emphasis: 50 Hz
+
+**Display:**
+
+- **F1** (lowest dots) -- Vowel height (high vowels = low F1)
+- **F2** (second row) -- Vowel frontness/backness
+- **F3, F4** (upper rows) -- Rhotic/retroflex indicators
+
+::: {.callout-note}
+## Formant Tracking Accuracy
+
+Formant tracking may be inaccurate for:
+
+- Very high-pitched voices
+- Noisy recordings
+- Non-modal phonation (creaky voice, breathy voice)
+- Nasalized vowels
+
+Always verify formant values against auditory perception.
+:::
+
+### Intensity
+
+**Display:** Yellow line, scaled to the frequency range
+
+Intensity (loudness) measured in dB SPL (sound pressure level), useful for identifying stressed syllables and amplitude modulation.
+
+**Scaling:** `(value - 30) / 60 * freq_range`
+
+**Interpretation:**
+
+- Higher yellow line = louder sound
+- Peaks often correspond to vowels
+- Valleys correspond to consonants or silence
+
+### Center of Gravity (CoG)
+
+**Display:** Green line
+
+Spectral center of gravity indicates where spectral energy is concentrated, useful for fricative and sibilant analysis. Values are plotted directly in frequency space.
+
+**Interpretation:**
+
+- **High CoG (>6000 Hz)**: Alveolar fricatives (/s/, /z/)
+- **Medium CoG (3000-6000 Hz)**: Postalveolar fricatives (/sh/, /zh/)
+- **Low CoG (<3000 Hz)**: Dental/interdental fricatives
+
+### Harmonics-to-Noise Ratio (HNR)
+
+**Display:** Purple dashed line
+
+HNR measures voice quality by comparing periodic (harmonic) energy to aperiodic (noise) energy.
+
+**Scaling:** `(value + 10) / 50 * freq_range`
+
+**Interpretation:**
+
+- **High HNR (>20 dB)**: Clear, modal voice
+- **Medium HNR (10-20 dB)**: Normal voice with slight breathiness
+- **Low HNR (<10 dB)**: Breathy, creaky, or pathological voice
+
+::: {.callout-tip}
+## Voice Quality Research
+
+HNR is useful for:
+
+- Distinguishing modal vs. non-modal phonation
+- Detecting voice disorders
+- Analyzing consonant voicing
+- Comparing voice quality across speakers
+:::
+
+### Spectral Tilt
+
+**Display:** Orange line
+
+Spectral tilt measures the slope of the spectrum, indicating voice quality and phonation type.
+
+**Scaling:** `(value + 20) / 60 * freq_range`
+
+**Interpretation:**
+
+- **Negative tilt**: More energy in high frequencies (breathy voice, /h/)
+- **Near-zero tilt**: Balanced spectrum (modal voice)
+- **Positive tilt**: More energy in low frequencies (creaky voice)
+
+### A1-P0
+
+**Display:** Cyan line (requires voicing)
+
+A1-P0 (amplitude of first harmonic minus amplitude of first formant) measures nasalization and voice source characteristics. Only displayed in voiced regions.
+
+**Scaling:** `(value + 20) / 40 * freq_range`
+
+**Interpretation:**
+
+- Negative values indicate nasal coupling
+- Useful for detecting nasal consonants and nasalized vowels
+
+### Nasal Murmur Ratio (NMR)
+
+**Display:** Brown dashed line
+
+NMR measures the ratio of low-frequency energy characteristic of nasal murmurs.
+
+**Scaling:** `value * freq_range`
+
+**Interpretation:**
+
+- Higher values indicate more nasal-like energy distribution
+- Useful for studying nasalization and nasal consonants
+
+## Configuration
+
+Customize overlay parameters via your config file (`ozen.yaml`):
+
+```yaml
+pitch:
+  display_floor: 50      # Minimum display pitch (Hz)
+  display_ceiling: 400   # Maximum display pitch (Hz)
+
+analysis:
+  default_pitch_floor: 75     # Extraction floor (Hz)
+  default_pitch_ceiling: 600  # Extraction ceiling (Hz)
+  acoustic_backend: auto      # 'auto', 'praatfan', 'praatfan-rust', 'praatfan-core', 'praat'
+
+formant_presets:
+  male:
+    max_formant: 5000
+    num_formants: 5
+  female:
+    max_formant: 5500
+    num_formants: 5
+  child:
+    max_formant: 8000
+    num_formants: 5
+```
+
+See [Configuration Reference](../reference/configuration.html) for all options.
+
+## Troubleshooting
+
+### Pitch Track Missing
+
+**Problem**: No blue line visible
+
+**Possible causes:**
+
+- Audio is unvoiced (normal for fricatives, stops)
+- Pitch range set incorrectly for speaker
+- Very noisy recording
+
+**Solution:**
+
+- Adjust pitch display floor/ceiling in config
+- Check if audio is actually voiced
+- Try a different time region
+
+### Formants Look Wrong
+
+**Problem**: Dots appear in unexpected locations
+
+**Possible causes:**
+
+- Wrong formant preset (Male/Female/Child)
+- Nasalized vowels
+- Non-modal phonation
+- Noise or artifacts
+
+**Solution:**
+
+- Switch formant preset in the control panel dropdown
+- Check audio quality
+- Verify with auditory analysis
+
+### Overlays Not Appearing
+
+**Problem**: Checkbox enabled but no visualization
+
+**Possible causes:**
+
+- Features not yet extracted
+- No audio loaded
+- File longer than 60s and features not manually extracted
+
+**Solution:**
+
+- For long files, click **Extract Features** or zoom into a region
+- Load an audio file first
+- Check the status bar for extraction progress
+
+## Research Applications
+
+### Prosody Analysis
+
+Use pitch and intensity overlays to study:
+
+- Intonation patterns
+- Lexical tone
+- Stress and emphasis
+- Question vs. statement contours
+
+### Vowel Formants
+
+Use the formant overlay to:
+
+- Create vowel plots (F1 vs. F2)
+- Track vowel formant trajectories
+- Identify vowel targets
+- Detect vowel coarticulation
+
+### Voice Quality
+
+Use HNR, spectral tilt, and A1-P0 to:
+
+- Compare modal, breathy, and creaky voice
+- Detect pathological voice
+- Analyze phonation types across languages
+- Study laryngealization
+
+### Fricative Analysis
+
+Use CoG and spectral tilt to:
+
+- Distinguish /s/ vs. /sh/
+- Measure acoustic contrast
+- Study lenition processes
+- Compare speaker-specific productions
+
+## See Also
+
+- [Spectrogram](spectrogram.html) - Base visualization
+- [Data Points](data-points.html) - Collecting measurements
+- [Tutorial: Acoustic Analysis](../tutorial/03-acoustic-analysis.html) - Step-by-step guide
+- [Configuration](../reference/configuration.html) - Customizing parameters

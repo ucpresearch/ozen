@@ -1,0 +1,168 @@
+{
+  "about": "Test vectors for REVIEW_SPEC.md, run by both desktop Ozen and ozen-web. Keep identical in both repos.",
+  "parse": [
+    {"name": "tsv", "text": "audio\ttime\tF1\na.wav\t1.5\t500\n", "headers": ["audio", "time", "F1"], "rows": [["a.wav", "1.5", "500"]], "delimiter": "\t"},
+    {"name": "csv with BOM and CRLF", "text": "\ufeffaudio,time\r\na.wav,1\r\n\r\nb.wav,2\r\n", "headers": ["audio", "time"], "rows": [["a.wav", "1"], ["b.wav", "2"]], "delimiter": ","},
+    {"name": "semicolon (R write.csv2)", "text": "audio;time;F1\na.wav;1,5;500\n", "headers": ["audio", "time", "F1"], "rows": [["a.wav", "1,5", "500"]], "delimiter": ";"},
+    {"name": "quoted fields", "text": "audio,label,note\n\"dir, x/a.wav\",\"say \"\"hi\"\"\",\"two\nlines\"\n", "headers": ["audio", "label", "note"], "rows": [["dir, x/a.wav", "say \"hi\"", "two\nlines"]], "delimiter": ","},
+    {"name": "trim unquoted, pad short, drop extra", "text": " audio , time \n a.wav ,1\nb.wav\nc.wav,3,x\n", "headers": ["audio", "time"], "rows": [["a.wav", "1"], ["b.wav", ""], ["c.wav", "3"]], "delimiter": ","},
+    {"name": "tie goes to tab", "text": "a,b\tc\n1,2\t3\n", "headers": ["a,b", "c"], "rows": [["1,2", "3"]], "delimiter": "\t"},
+    {"name": "blank line before the header", "text": "\n  \naudio,time\na.wav,1\n", "headers": ["audio", "time"], "rows": [["a.wav", "1"]], "delimiter": ","},
+    {"name": "a quote inside a cell is ordinary", "text": "audio,time,note\na.wav,1,5\" mic\nb.wav,2,x\n", "headers": ["audio", "time", "note"], "rows": [["a.wav", "1", "5\" mic"], ["b.wav", "2", "x"]], "delimiter": ","},
+    {"name": "quote after spaces opens a field", "text": "audio, \"label\"\na.wav, \"x, y\"\n", "headers": ["audio", "label"], "rows": [["a.wav", "x, y"]], "delimiter": ","},
+    {"name": "blank and delimiter-only lines skipped", "text": "audio,time\n  \n,,\na.wav,1\n", "headers": ["audio", "time"], "rows": [["a.wav", "1"]], "delimiter": ","},
+    {"name": "R row names", "text": "audio\ttime\n1\ta.wav\t1.5\n2\tb.wav\t2\n", "headers": ["", "audio", "time"], "rows": [["1", "a.wav", "1.5"], ["2", "b.wav", "2"]], "delimiter": "\t"},
+    {"name": "trailing delimiter is not row names", "text": "audio,time\na.wav,1,\nb.wav,2,\n", "headers": ["audio", "time"], "rows": [["a.wav", "1"], ["b.wav", "2"]], "delimiter": ","},
+    {"name": "one column, .csv file", "text": "time\n1\n", "file": "rows.CSV", "headers": ["time"], "rows": [["1"]], "delimiter": ","},
+    {"name": "one column, other file", "text": "time\n1\n", "file": "rows.txt", "headers": ["time"], "rows": [["1"]], "delimiter": "\t"},
+    {"name": "unterminated quote", "text": "audio,time\n\"a.wav,1\nb.wav,2\n", "error": "unterminated_quote"},
+    {"name": "comment lines before the header", "text": "# ozen-web; praatfan 0.1.18 compat=praat\n\n#second, with commas\naudio\ttime\n#a.wav\t1\n", "headers": ["audio", "time"], "rows": [["#a.wav", "1"]], "delimiter": "\t", "comments": ["# ozen-web; praatfan 0.1.18 compat=praat", "#second, with commas"]}
+  ],
+  "roles": [
+    {"name": "basic", "headers": ["Audio", "TextGrid", "Time", "Vowel", "F1", "F2"], "roles": {"audio": 0, "textgrid": 1, "time": 2, "label": 3}, "values": [4, 5]},
+    {"name": "interval with onset/offset", "headers": ["file", "onset", "offset", "phone"], "roles": {"audio": 0, "start": 1, "end": 2, "label": 3}, "values": []},
+    {"name": "alias order: audio beats file", "headers": ["file", "speaker", "audio", "t"], "roles": {"audio": 2, "time": 3}, "values": [0, 1]},
+    {"name": "key normalisation", "headers": ["Sound File", "start-time", "End.Time", "F1"], "roles": {"audio": 0, "start": 1, "end": 2}, "values": [3]},
+    {"name": "review columns get no role and are not values", "headers": ["wav", "time", "review_flag", "Review Comment", "review_time"], "roles": {"audio": 0, "time": 1}, "values": [], "review": {"flag": 2, "comment": 3, "time": 4}},
+    {"name": "single-recording measurements: no audio column", "headers": ["start", "end", "vowel", "point", "time", "onset", "offset", "duration", "F1", "F2", "F3", "F0"], "roles": {"time": 4, "start": 0, "end": 1, "label": 2}, "values": [3, 5, 6, 7, 8, 9, 10, 11]},
+    {"name": "missing time", "headers": ["audio", "start", "vowel"], "error": "missing_time"},
+    {"name": "ozen_ columns get no role", "headers": ["audio", "time", "F1", "ozen_time", "ozen_F1"], "roles": {"audio": 0, "time": 1}, "values": [2]},
+    {"name": "ozen_ columns by name", "headers": ["audio", "time", "ozen_time", "Ozen F1", "ozen_F1"], "roles": {"audio": 0, "time": 1}, "values": [], "measures": {"time": 2, "F1": 3}},
+    {"name": "tier column, review_start / review_end found", "headers": ["audio", "textgrid", "tier", "start", "end", "word", "moved_s", "review_start", "Review End"], "roles": {"audio": 0, "textgrid": 1, "tier": 2, "start": 3, "end": 4, "label": 5}, "values": [6], "review": {"start": 7, "end": 8}},
+    {"name": "flags column is the tags role", "headers": ["audio", "tier", "start", "end", "label", "flags", "fit_check", "fit_rank_pct"], "roles": {"audio": 0, "tier": 1, "start": 2, "end": 3, "label": 4, "tags": 5}, "values": [6, 7]},
+    {"name": "flags before tags", "headers": ["audio", "time", "Tags", "flags"], "roles": {"audio": 0, "time": 1, "tags": 3}, "values": [2]}
+  ],
+  "rows": [
+    {"name": "time row", "headers": ["audio", "time"], "cells": ["a.wav", " 1.25 "], "time": 1.25, "start": null, "end": null, "valid": true},
+    {"name": "interval row", "headers": ["audio", "start", "end"], "cells": ["a.wav", "1", "1.2"], "time": null, "start": 1, "end": 1.2, "valid": true},
+    {"name": "comma decimal is not a number", "headers": ["audio", "time"], "cells": ["a.wav", "1,5"], "time": null, "start": null, "end": null, "valid": false},
+    {"name": "end before start", "headers": ["audio", "start", "end"], "cells": ["a.wav", "2", "1"], "time": null, "start": 2, "end": 1, "valid": false},
+    {"name": "time with bad interval is still valid", "headers": ["audio", "time", "start", "end"], "cells": ["a.wav", "1", "NA", ""], "time": 1, "start": null, "end": null, "valid": true},
+    {"name": "flag read back", "headers": ["audio", "time", "review_flag"], "cells": ["a.wav", "1", " BAD "], "time": 1, "start": null, "end": null, "valid": true, "flag": "bad"},
+    {"name": "unknown flag cleared", "headers": ["audio", "time", "review_flag"], "cells": ["a.wav", "1", "maybe"], "time": 1, "start": null, "end": null, "valid": true, "flag": ""},
+    {"name": "review_time read back", "headers": ["audio", "time", "review_time"], "cells": ["a.wav", "1", " 0.95 "], "time": 1, "start": null, "end": null, "valid": true, "review_time": 0.95},
+    {"name": "overflowing number is missing", "headers": ["audio", "time"], "cells": ["a.wav", "1e999"], "time": null, "start": null, "end": null, "valid": false},
+    {"name": "non-ASCII digits are not a number", "headers": ["audio", "time"], "cells": ["a.wav", "\u0661.\u0665"], "time": null, "start": null, "end": null, "valid": false},
+    {"name": "Ozen values read back", "headers": ["audio", "time", "ozen_time", "ozen_F1"], "cells": ["a.wav", "1", "1.0000", "505"], "time": 1, "start": null, "end": null, "valid": true, "measures": {"time": "1.0000", "F1": "505"}},
+    {"name": "no ozen_time, no record", "headers": ["audio", "time", "ozen_time", "ozen_F1"], "cells": ["a.wav", "1", "", "505"], "time": 1, "start": null, "end": null, "valid": true, "measures": null},
+    {"name": "tier and reviewed bounds read back", "headers": ["audio", "tier", "start", "end", "review_start", "review_end"], "cells": ["a.wav", " words ", "1", "1.2", "0.98", " 1.21"], "time": null, "start": 1, "end": 1.2, "valid": true, "tier": "words", "review_bounds": [0.98, 1.21]},
+    {"name": "only one reviewed bound is none", "headers": ["audio", "tier", "start", "end", "review_start", "review_end"], "cells": ["a.wav", "words", "1", "1.2", "0.98", ""], "time": null, "start": 1, "end": 1.2, "valid": true, "tier": "words", "review_bounds": null},
+    {"name": "tags split, deduplicated, in order", "headers": ["audio", "time", "flags"], "cells": ["a.wav", "1", " low_fit,moved; low_fit  filler,,"], "time": 1, "start": null, "end": null, "valid": true, "tags": ["low_fit", "moved", "filler"]},
+    {"name": "no tags column, no tags", "headers": ["audio", "time", "F1"], "cells": ["a.wav", "1", "500"], "time": 1, "start": null, "end": null, "valid": true, "tags": []},
+    {"name": "blank tags cell", "headers": ["audio", "time", "flags"], "cells": ["a.wav", "1", "  "], "time": 1, "start": null, "end": null, "valid": true, "tags": []}
+  ],
+  "pairing": [
+    {"name": "formants, pitch alias, case", "headers": ["audio", "time", "f1", "F2", "F0", "hnr", "speaker"], "registry": ["Pitch", "F1", "F2", "F3", "F4", "Intensity", "HNR"], "pairs": {"2": "F1", "3": "F2", "4": "Pitch", "5": "HNR"}},
+    {"name": "first column wins", "headers": ["audio", "time", "F0", "pitch"], "registry": ["Pitch"], "pairs": {"2": "Pitch"}}
+  ],
+  "resolve": [
+    {"name": "basename in pool", "ref": "/home/lab/data/spk1/a.wav", "pool": ["corpus/spk1/a.wav", "corpus/spk1/b.wav"], "result": {"status": "pool", "path": "corpus/spk1/a.wav"}},
+    {"name": "longest suffix wins", "ref": "C:\\data\\spk2\\a.wav", "pool": ["corpus/spk1/a.wav", "corpus/spk2/a.wav"], "result": {"status": "pool", "path": "corpus/spk2/a.wav"}},
+    {"name": "ambiguous", "ref": "a.wav", "pool": ["x/a.wav", "y/a.wav"], "result": {"status": "ambiguous", "candidates": ["x/a.wav", "y/a.wav"]}},
+    {"name": "case-insensitive, exact case breaks tie", "ref": "A.WAV", "pool": ["x/a.wav", "y/A.WAV"], "result": {"status": "pool", "path": "y/A.WAV"}},
+    {"name": "case-insensitive single", "ref": "data/Spk1/A.wav", "pool": ["spk1/a.WAV"], "result": {"status": "pool", "path": "spk1/a.WAV"}},
+    {"name": "missing", "ref": "c.wav", "pool": ["a.wav"], "result": {"status": "missing"}},
+    {"name": "empty", "ref": "  ", "pool": ["a.wav"], "result": {"status": "empty"}},
+    {"name": "url", "ref": "https://host/x/a.wav", "pool": [], "result": {"status": "url", "path": "https://host/x/a.wav"}},
+    {"name": "relative against url base", "ref": "./audio//a.wav", "base": "https://host/x/rows.csv", "pool": [], "result": {"status": "url", "path": "https://host/x/audio/a.wav"}},
+    {"name": "file url", "ref": "file:///data/a.wav", "pool": ["data/a.wav"], "result": {"status": "pool", "path": "data/a.wav"}},
+    {"name": "filesystem: relative to base", "ref": "audio/a.wav", "base": "/proj", "exists": ["/proj/audio/a.wav"], "pool": [], "result": {"status": "file", "path": "/proj/audio/a.wav"}},
+    {"name": "filesystem: absolute", "ref": "/data/a.wav", "base": "/proj", "exists": ["/data/a.wav", "/proj/data/a.wav"], "pool": [], "result": {"status": "file", "path": "/data/a.wav"}},
+    {"name": "url base: segments encoded", "ref": "my file#1.wav", "base": "https://h/x/r.csv", "pool": [], "result": {"status": "url", "path": "https://h/x/my%20file%231.wav"}},
+    {"name": "url base: .. and %", "ref": "../a%b/c.wav", "base": "https://h/x/y/r.csv", "pool": [], "result": {"status": "url", "path": "https://h/x/a%25b/c.wav"}},
+    {"name": "url base without a host counts as unknown", "ref": "a.wav", "base": "https://", "pool": ["d/a.wav"], "result": {"status": "pool", "path": "d/a.wav"}},
+    {"name": "UNC path", "ref": "\\\\server\\share\\spk1\\a.wav", "exists": ["//server/share/spk1/a.wav"], "pool": [], "result": {"status": "file", "path": "//server/share/spk1/a.wav"}},
+    {"name": "file url with a host", "ref": "file://srv/share/a.wav", "exists": ["//srv/share/a.wav"], "pool": [], "result": {"status": "file", "path": "//srv/share/a.wav"}},
+    {"name": "file url percent-decoded", "ref": "file:///data/my%20a.wav", "pool": ["data/my a.wav"], "result": {"status": "pool", "path": "data/my a.wav"}},
+    {"name": "file url with a drive", "ref": "file:///C:/data/a.wav", "exists": ["C:/data/a.wav"], "pool": [], "result": {"status": "file", "path": "C:/data/a.wav"}},
+    {"name": "table's own directory in the pool", "ref": "a.wav", "pool_base": "proj/spk1", "pool": ["proj/spk1/results.csv", "proj/spk1/a.wav", "proj/spk2/a.wav"], "result": {"status": "pool", "path": "proj/spk1/a.wav"}},
+    {"name": "table's directory, .. resolved", "ref": "../spk2/A.wav", "pool_base": "proj/spk1", "pool": ["proj/spk1/a.wav", "proj/spk2/a.wav"], "result": {"status": "pool", "path": "proj/spk2/a.wav"}}
+  ],
+  "companion": [
+    {"name": "same dir", "audio": "corpus/spk1/a.wav", "pool": ["corpus/spk1/a.wav", "corpus/spk1/a.TextGrid", "corpus/spk2/a.TextGrid"], "result": "corpus/spk1/a.TextGrid"},
+    {"name": "any case", "audio": "spk1/a.wav", "pool": ["spk1/A.textgrid"], "result": "spk1/A.textgrid"},
+    {"name": "other dir by suffix", "audio": "wav/spk1/a.wav", "pool": ["tg/spk1/a.TextGrid", "tg/spk2/a.TextGrid"], "result": "tg/spk1/a.TextGrid"},
+    {"name": "none", "audio": "a.wav", "pool": ["b.TextGrid"], "result": null},
+    {"name": "mzd preferred", "audio": "spk1/a.wav", "pool": ["spk1/a.TextGrid", "spk1/a.mzd"], "result": "spk1/a.mzd"},
+    {"name": "mzd any case, by suffix", "audio": "wav/spk1/a.wav", "pool": ["mzd/spk1/A.MZD", "mzd/spk2/a.mzd", "wav/spk1/a.TextGrid"], "result": "mzd/spk1/A.MZD"},
+    {"name": "mzd tie: none (no TextGrid fallback)", "audio": "a.wav", "pool": ["x/a.mzd", "y/a.mzd", "a.TextGrid"], "result": null}
+  ],
+  "window": [
+    {"name": "interval padded", "start": 1.0, "end": 1.2, "time": null, "duration": 10, "window": [0.75, 1.45], "cursor": 1.0, "selection": [1.0, 1.2]},
+    {"name": "time widened to min", "start": null, "end": null, "time": 2.0, "duration": 10, "window": [1.75, 2.25], "cursor": 2.0, "selection": null},
+    {"name": "shifted at the start", "start": null, "end": null, "time": 0.1, "duration": 10, "window": [0.0, 0.5], "cursor": 0.1, "selection": null},
+    {"name": "shifted at the end", "start": 9.8, "end": 9.9, "time": 9.85, "duration": 10, "window": [9.4, 10.0], "cursor": 9.85, "selection": [9.8, 9.9]},
+    {"name": "short recording clipped", "start": null, "end": null, "time": 0.1, "duration": 0.3, "window": [0.0, 0.3], "cursor": 0.1, "selection": null},
+    {"name": "long interval", "start": 1.0, "end": 4.0, "time": null, "duration": 10, "window": [0.75, 4.25], "cursor": 1.0, "selection": [1.0, 4.0]}
+  ],
+  "write": [
+    {"name": "append review columns", "text": "audio,time\na.wav,1\nb.wav,2\n", "reviews": [{"flag": "bad", "comment": "F1 jumps, \"creaky\""}, {"flag": "", "comment": ""}], "output": "audio,time,review_flag,review_comment\na.wav,1,bad,\"F1 jumps, \"\"creaky\"\"\"\nb.wav,2,,\n"},
+    {"name": "rewrite in place, keep reserved, newline in comment", "text": "audio\ttime\treview_time\treview_flag\na.wav\t1\t0.9\tok\n", "reviews": [{"flag": "unsure", "comment": "two\nlines"}], "output": "audio\ttime\treview_time\treview_flag\treview_comment\na.wav\t1\t0.9\tunsure\ttwo lines\n"},
+    {"name": "review_time and Ozen values appended", "text": "audio,time\na.wav,1\nb.wav,2\n", "reviews": [{"flag": "ok", "comment": "", "time": 1.05, "measures": {"time": "1.0500", "F1": "512", "Pitch": ""}}, {"flag": "", "comment": ""}], "measure_columns": ["time", "F1", "Pitch"], "output": "audio,time,review_flag,review_comment,review_time,ozen_time,ozen_F1,ozen_Pitch\na.wav,1,ok,,1.0500,1.0500,512,\nb.wav,2,,,,,,\n"},
+    {"name": "Ozen values in place, unmeasured rows kept", "text": "audio\ttime\tozen_F1\treview_flag\na.wav\t1\t500\tok\nb.wav\t2\t600\t\n", "reviews": [{"flag": "ok", "comment": "", "measures": {"time": "1.0000", "F1": "505"}}, {"flag": "", "comment": ""}], "measure_columns": ["time", "F1"], "output": "audio\ttime\tozen_F1\treview_flag\treview_comment\tozen_time\na.wav\t1\t505\tok\t\t1.0000\nb.wav\t2\t600\t\t\t\n"},
+    {"name": "review_time cleared in place", "text": "audio,time,review_time\na.wav,1,0.9\n", "reviews": [{"flag": "", "comment": "", "time": null}], "output": "audio,time,review_time,review_flag,review_comment\na.wav,1,,,\n"},
+    {"name": "unknown flag kept until flagged", "text": "audio,time,review_flag\na.wav,1,good\nb.wav,2,good\n", "reviews": [{"flag": "", "comment": ""}, {"flag": "bad", "comment": ""}], "output": "audio,time,review_flag,review_comment\na.wav,1,good,\nb.wav,2,bad,\n"},
+    {"name": "empty record keeps cells", "text": "audio,time,ozen_F1\na,1,500\n", "reviews": [{"flag": "", "comment": "", "measures": {}}], "measure_columns": ["time", "F1"], "output": "audio,time,ozen_F1,review_flag,review_comment,ozen_time\na,1,500,,,\n"},
+    {"name": "missing value written empty", "text": "audio,time\na,1\n", "reviews": [{"flag": "", "comment": "", "measures": {"time": "1.0000", "F1": null}}], "measure_columns": ["time", "F1"], "output": "audio,time,review_flag,review_comment,ozen_time,ozen_F1\na,1,,,1.0000,\n"},
+    {"name": "surrounding whitespace is quoted", "text": "audio,time,note\na,1,\" x \"\n", "reviews": [{"flag": "", "comment": " y"}], "output": "audio,time,note,review_flag,review_comment\na,1,\" x \",,\" y\"\n"},
+    {"name": "R row names written back", "text": "audio\ttime\n1\ta.wav\t1.5\n", "reviews": [{"flag": "ok", "comment": ""}], "output": "\taudio\ttime\treview_flag\treview_comment\n1\ta.wav\t1.5\tok\t\n"},
+    {"name": "reviewed bounds appended after review_time", "text": "audio,tier,start,end\na.wav,words,1,1.2\na.wav,words,1.2,1.5\n", "reviews": [{"flag": "ok", "comment": "", "bounds": [1.0, 1.25]}, {"flag": "", "comment": "", "bounds": [1.25, 1.5]}], "output": "audio,tier,start,end,review_flag,review_comment,review_start,review_end\na.wav,words,1,1.2,ok,,1.000000,1.250000\na.wav,words,1.2,1.5,,,1.250000,1.500000\n"},
+    {"name": "reviewed bounds in place, untouched rows kept", "text": "audio\tstart\tend\treview_start\treview_end\na\t1\t2\t0.9\t2\nb\t3\t4\t\t\n", "reviews": [{"flag": "", "comment": ""}, {"flag": "bad", "comment": "", "bounds": [3.0123456789, 4]}], "output": "audio\tstart\tend\treview_start\treview_end\treview_flag\treview_comment\na\t1\t2\t0.9\t2\t\t\nb\t3\t4\t3.012346\t4.000000\tbad\t\n"},
+    {"name": "comment lines kept", "text": "# ozen-web; praatfan 0.1.18\r\naudio,time\na.wav,1\n", "reviews": [{"flag": "ok", "comment": ""}], "output": "# ozen-web; praatfan 0.1.18\naudio,time,review_flag,review_comment\na.wav,1,ok,\n"}
+  ],
+  "folder": [
+    {"name": "named review table wins", "files": ["other.csv", "review.csv", "spk1/a.wav"], "table": "review.csv"},
+    {"name": "named any case", "files": ["Review.TSV", "x.csv"], "table": "Review.TSV"},
+    {"name": "the only table", "files": ["results.csv", "spk1/a.wav", "spk1/a.TextGrid"], "table": "results.csv"},
+    {"name": "tables in subfolders don't count", "files": ["sub/review.csv", "results.tsv"], "table": "results.tsv"},
+    {"name": "a table's earlier review is left out", "files": ["results.csv", "results.review.csv"], "table": "results.csv"},
+    {"name": "a review whose table is gone counts", "files": ["results.review.csv", "a.wav"], "table": "results.review.csv"},
+    {"name": "review.csv beside its review", "files": ["review.review.csv", "review.csv", "x.csv"], "table": "review.csv"},
+    {"name": "hidden files and other extensions ignored", "files": ["._review.csv", "data.csv", "notes.txt"], "table": "data.csv"},
+    {"name": "several: the user chooses", "files": ["b.csv", "A.tsv", "a.csv", "notes.txt"], "choose": ["a.csv", "A.tsv", "b.csv"]},
+    {"name": "review.csv and review.tsv: the user chooses", "files": ["review.tsv", "review.csv", "x.csv"], "choose": ["review.csv", "review.tsv", "x.csv"]},
+    {"name": "no table", "files": ["a.wav", "notes.txt", "sub/t.csv"], "error": "no_table"}
+  ],
+  "boundaries": {
+    "tiers": [
+      {"name": "words", "type": "interval", "intervals": [[0, 0.5, ""], [0.5, 1.0, "hello"], [1.0, 1.6, "world"], [1.6, 2.0, ""]]},
+      {"name": "phones", "type": "interval", "intervals": [[0, 0.5, ""], [0.5, 0.7, "HH"], [0.7, 1.0004, "OW"], [1.0004, 1.3, "W"], [1.3, 1.6, "ER"], [1.6, 2.0, ""]]},
+      {"name": "tones", "type": "point", "intervals": [[0.3, 0.3, "H"], [0.9995, 0.9995, "L"]]},
+      {"name": "Words", "type": "interval", "intervals": [[0, 2.0, ""]]}
+    ],
+    "find_tier": [
+      {"name": "exact", "tier": "words", "result": 0},
+      {"name": "exact beats case", "tier": "Words", "result": 3},
+      {"name": "case-insensitive when unique", "tier": "PHONES", "result": 1},
+      {"name": "case-insensitive but two", "tier": "WORDS", "result": -1},
+      {"name": "none", "tier": "syllables", "result": -1}
+    ],
+    "find": [
+      {"name": "within tolerance", "tier": "words", "start": 0.5004, "end": 0.9991, "result": {"tier": 0, "index": 1}},
+      {"name": "outside tolerance", "tier": "words", "start": 0.498, "end": 1.0, "result": null},
+      {"name": "phones", "tier": "phones", "start": 1.0, "end": 1.3, "result": {"tier": 1, "index": 3}},
+      {"name": "a point tier has no intervals", "tier": "tones", "start": 0.3, "end": 0.3, "result": null},
+      {"name": "unknown tier", "tier": "syllables", "start": 0.5, "end": 1.0, "result": null}
+    ],
+    "linked": [
+      {"name": "word boundary takes the phone boundary and the point near it", "boundary": {"tier": 0, "index": 2}, "result": [{"tier": 0, "index": 2}, {"tier": 1, "index": 3}, {"tier": 2, "index": 1}]},
+      {"name": "a phone boundary inside a word is alone", "boundary": {"tier": 1, "index": 2}, "result": [{"tier": 1, "index": 2}]},
+      {"name": "outer edges are not boundaries", "boundary": {"tier": 0, "index": 0}, "result": []},
+      {"name": "from the phone tier", "boundary": {"tier": 1, "index": 4}, "result": [{"tier": 1, "index": 4}]}
+    ],
+    "move": [
+      {"name": "linked move", "boundaries": [{"tier": 0, "index": 2}, {"tier": 1, "index": 3}, {"tier": 2, "index": 1}], "to": 1.05, "result": [[[0, 0.5], [0.5, 1.05], [1.05, 1.6], [1.6, 2.0]], [[0, 0.5], [0.5, 0.7], [0.7, 1.05], [1.05, 1.3], [1.3, 1.6], [1.6, 2.0]], [[0.3, 0.3], [1.05, 1.05]], [[0, 2.0]]]},
+      {"name": "one tier only", "boundaries": [{"tier": 0, "index": 2}], "to": 0.95, "result": [[[0, 0.5], [0.5, 0.95], [0.95, 1.6], [1.6, 2.0]], [[0, 0.5], [0.5, 0.7], [0.7, 1.0004], [1.0004, 1.3], [1.3, 1.6], [1.6, 2.0]], [[0.3, 0.3], [0.9995, 0.9995]], [[0, 2.0]]]},
+      {"name": "refused: would pass a linked tier's neighbour", "boundaries": [{"tier": 0, "index": 2}, {"tier": 1, "index": 3}], "to": 1.3, "result": null},
+      {"name": "refused: reaching the neighbour", "boundaries": [{"tier": 0, "index": 2}], "to": 0.5, "result": null},
+      {"name": "refused: a point passing the previous point", "boundaries": [{"tier": 2, "index": 1}], "to": 0.3, "result": null},
+      {"name": "refused: an outer edge", "boundaries": [{"tier": 0, "index": 0}], "to": 0.1, "result": null}
+    ],
+    "follow": [
+      {"name": "end follows", "row": [0.5, 1.0], "tier": "words", "moved": ["words", "phones"], "from": 1.0, "to": 1.05, "result": [0.5, 1.05]},
+      {"name": "start follows within tolerance", "row": [1.0004, 1.3], "tier": "phones", "moved": ["words", "phones"], "from": 1.0, "to": 1.05, "result": [1.05, 1.3]},
+      {"name": "another tier moved", "row": [0.5, 1.0], "tier": "words", "moved": ["phones"], "from": 1.0, "to": 1.05, "result": null},
+      {"name": "not its boundary", "row": [0.5, 1.0], "tier": "words", "moved": ["words"], "from": 1.6, "to": 1.65, "result": null}
+    ]
+  }
+}

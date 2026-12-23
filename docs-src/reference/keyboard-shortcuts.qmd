@@ -1,0 +1,152 @@
+---
+title: "Keyboard Shortcuts"
+subtitle: "Complete reference for keyboard and mouse controls"
+---
+
+## Overview
+
+Keyboard shortcuts dramatically speed up your workflow in Ozen. This page lists all available shortcuts organized by category.
+
+::: {.callout-tip}
+**Tip:** Print this page or keep it nearby while learning Ozen.
+:::
+
+## Audio Playback
+
+| Key | Action |
+|-----|--------|
+| <kbd>Escape</kbd> | Stop playback / deselect interval |
+| <kbd>P</kbd> | Play interval at cursor |
+
+## Navigation
+
+| Key | Action |
+|-----|--------|
+| <kbd>←</kbd> | Pan left |
+| <kbd>→</kbd> | Pan right |
+| <kbd>↑</kbd> | Zoom in |
+| <kbd>↓</kbd> | Zoom out |
+| <kbd>Scroll wheel</kbd> | Zoom in/out (centered on cursor) |
+| <kbd>Horizontal scroll</kbd> | Pan view |
+
+## File Operations
+
+| Key | Action |
+|-----|--------|
+| <kbd>Ctrl</kbd>+<kbd>O</kbd> | Open audio file |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | Save annotations |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Save As... |
+| <kbd>Ctrl</kbd>+<kbd>P</kbd> | Print |
+
+On macOS, use <kbd>Cmd</kbd> in place of <kbd>Ctrl</kbd>.
+
+## Editing
+
+| Key | Action |
+|-----|--------|
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo (boundaries, text changes, data points, audio cut / paste) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Redo (the last undone action; a new action clears it) |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy all data points to clipboard (visible measurements only) |
+| <kbd>Enter</kbd> | Add boundary at cursor position |
+| <kbd>Delete</kbd> | Delete hovered boundary (highlighted in orange) |
+
+On macOS, use <kbd>Cmd</kbd> in place of <kbd>Ctrl</kbd>.
+
+## Annotation Tiers
+
+| Key | Action |
+|-----|--------|
+| <kbd>1</kbd> -- <kbd>5</kbd> | Switch to annotation tier 1--5 |
+| <kbd>Double-click</kbd> on tier | Add boundary at position |
+| <kbd>Double-click</kbd> on interval | Edit label |
+| <kbd>Drag</kbd> boundary | Move boundary (and the other tiers' boundaries at the same time, with **Annotation > Move Linked Boundaries**) |
+| <kbd>Right-click</kbd> on boundary | Context menu to remove boundary |
+
+## Data Points
+
+| Key | Action |
+|-----|--------|
+| <kbd>Double-click</kbd> on spectrogram | Add data point at clicked time/frequency |
+| <kbd>Drag</kbd> data point | Move data point |
+| <kbd>Right-click</kbd> on data point | Context menu to remove data point |
+
+## Mouse Actions
+
+| Action | Result | Location |
+|--------|--------|----------|
+| **Single click** | Place cursor | Waveform or spectrogram |
+| **Click and drag** | Select time region | Waveform or spectrogram |
+| **Double-click** | Add boundary | Annotation tier |
+| **Double-click** | Edit interval label | Annotation interval |
+| **Double-click** | Add data point | Spectrogram (outside tiers) |
+| **Right-click** | Context menu | Boundary or data point |
+| **Drag** | Move boundary or point | Boundary line or data point |
+| **Scroll wheel** | Zoom | Waveform or spectrogram |
+
+## Tips for Efficient Workflow
+
+::: {.callout-tip}
+**Master these shortcuts first:**
+
+1. <kbd>Scroll wheel</kbd> -- Zoom (essential for navigation)
+2. <kbd>Ctrl</kbd>+<kbd>Z</kbd> -- Undo (safety net)
+3. <kbd>Double-click</kbd> -- Add boundaries and data points
+4. <kbd>1</kbd>--<kbd>5</kbd> -- Switch between annotation tiers
+5. <kbd>Escape</kbd> -- Stop playback / deselect
+:::
+
+### Typical Annotation Workflow
+
+1. <kbd>Scroll wheel</kbd> -- Zoom to see target region
+2. <kbd>Click and drag</kbd> -- Select region, click play button to verify
+3. <kbd>Double-click tier</kbd> -- Add boundary
+5. <kbd>Double-click interval</kbd> -- Edit label
+6. <kbd>Enter</kbd> -- Save label
+7. <kbd>Ctrl</kbd>+<kbd>Z</kbd> -- Undo if needed
+
+### Typical Data Collection Workflow
+
+1. <kbd>Scroll wheel</kbd> -- Zoom to vowel
+2. <kbd>Click and drag</kbd> -- Select region, click play button to verify
+3. <kbd>Double-click spectrogram</kbd> -- Add data point
+5. Check values panel for measurements
+6. Repeat for all target segments
+
+## Quick Reference Card
+
+::: {.shortcut-table}
+| **Category** | **Key** | **Action** |
+|--------------|---------|------------|
+| **Playback** | Esc | Stop |
+| | P | Play interval at cursor |
+| **Navigate** | Left/Right | Pan |
+| | Up/Down | Zoom |
+| | Scroll wheel | Zoom (centered on cursor) |
+| | Horizontal scroll | Pan |
+| **File** | Ctrl+O | Open |
+| | Ctrl+S | Save |
+| | Ctrl+Shift+S | Save As |
+| | Ctrl+P | Print |
+| **Edit** | Ctrl+Z | Undo |
+| | Ctrl+Shift+Z / Ctrl+Y | Redo |
+| | Ctrl+C | Copy data points |
+| | Enter | Add boundary at cursor |
+| | Delete | Delete hovered boundary |
+| **Tiers** | 1--5 | Select tier |
+| | Double-click tier | Add boundary |
+| | Double-click interval | Edit label |
+| **Data** | Double-click spectrogram | Add point |
+| | Right-click | Remove |
+:::
+
+## Customization
+
+Currently, keyboard shortcuts are not customizable. This may change in future versions.
+
+If you need different key bindings, please [open an issue](https://github.com/ucpresearch/ozen/issues) on GitHub.
+
+## Next Steps
+
+- **Practice:** Try the [Tutorial](../tutorial/index.html) to practice shortcuts
+- **Workflow:** Read [Features Overview](../features/overview.html) for efficient workflows
+- **Customize:** See [Configuration Reference](configuration.html) for other settings

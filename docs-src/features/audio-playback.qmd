@@ -1,0 +1,217 @@
+---
+title: "Audio Playback"
+subtitle: "Desktop audio playback via sounddevice and PortAudio"
+---
+
+## Overview
+
+Ozen provides audio playback through the **sounddevice** library backed by the **PortAudio** system library. Audio files are loaded via **soundfile** (libsndfile), which supports a wide range of formats. Playback position is tracked using timer-based polling rather than callbacks, avoiding thread-safety issues with PortAudio.
+
+## Key Features
+
+- **Selection playback** -- Play a selected time region
+- **Window playback** -- Play the currently visible window
+- **Interval playback** -- Play the annotation interval at the cursor
+- **Real-time cursor** -- Red vertical cursor follows playback position
+- **Amplification** -- Toolbar slider from 0.0x to 3.0x gain
+- **Keyboard shortcuts** -- Escape to stop, P to play annotation interval
+- **Silence padding** -- Configurable trailing silence to prevent cutoff
+
+## Playback Controls
+
+### Controls
+
+- **Green play button** -- Appears at the lower left of a spectrogram selection; click to play the selected region
+- **Play button** in the toolbar -- Plays the current selection, or from the cursor if no selection
+- **P** key -- Play the annotation interval at the cursor
+- **Escape** -- Stop playback and deselect
+- **Click on spectrogram** -- Always starts a new selection (does not play inside an existing selection)
+
+## Playback Modes
+
+### Selection Playback
+
+When a time region is selected:
+
+1. Click and drag on the spectrogram or waveform to select a region (blue highlight).
+2. Click the **green play button** at the lower left of the selection, or click the **Play** button in the toolbar.
+3. Playback starts at the selection start and stops at the selection end.
+
+Use cases:
+
+- Listen to a specific phone or word
+- Verify annotation boundary placement
+- Compare different vowel tokens
+
+### Interval Playback
+
+Press **P** to play the annotation interval under the cursor:
+
+1. Click on an annotation tier to position the cursor inside an interval.
+2. Press **P** to play that interval.
+
+Use cases:
+
+- Quickly audition individual annotated segments
+- Verify that interval boundaries align with acoustic events
+
+## Real-Time Cursor Tracking
+
+During playback, a red vertical cursor moves across the display to show the current position:
+
+- Position is polled via a **QTimer** at approximately 33 fps.
+- The cursor is synchronized across the waveform, spectrogram, and annotation editor.
+- Playback stops automatically at the end of the selected region or visible window.
+
+::: {.callout-tip}
+## Finding Event Timing
+
+1. Start playback (green play button or toolbar Play button).
+2. Watch the cursor move across the spectrogram.
+3. Press Escape when the cursor reaches the target event.
+4. The cursor position shows the time of that event.
+:::
+
+## Amplification
+
+A toolbar slider controls playback amplification:
+
+- Range: **0.0x** to **3.0x** (default **1.0x**)
+- Applied in real-time to the audio signal before playback
+- Does not modify the audio file on disk
+
+This is useful for quiet recordings or for attenuating loud signals during annotation.
+
+## Playback Architecture
+
+Ozen uses **sounddevice** for audio output, which wraps the cross-platform PortAudio library:
+
+- Audio data is loaded into memory via **soundfile** (libsndfile).
+- The selected region is sliced from the in-memory array, amplified, and passed to `sounddevice.play()`.
+- A `QTimer` polls the playback stream position at ~33 fps and updates the cursor.
+- Stop requests are handled via `threading.Event` to avoid cross-thread `sd.stop()` calls, which can cause double-free crashes on Linux/ALSA.
+
+::: {.callout-important}
+## Thread Safety
+
+The playback system avoids calling `sd.stop()` from a different thread than `sd.play()`. Instead, a `threading.Event` signals the playback thread to stop, and `sd.stop()` is called only from the playback thread's `finally` block. This prevents PortAudio double-free crashes, particularly on Linux with ALSA.
+:::
+
+## Playback State
+
+The application tracks three playback states:
+
+- **Stopped** -- No playback active (initial state)
+- **Playing** -- Audio currently playing
+- **Paused** -- Playback paused (can resume)
+
+State transitions:
+
+- Play button (with selection) -- Playing selection
+- Play button (no selection) -- Playing from cursor to end of view
+- Play button (during playback) -- Paused
+- Play button (paused) -- Resume from pause position
+- Escape -- Stopped
+
+## Configuration
+
+### Silence Padding
+
+The `playback.silence_padding` setting (default **0.3 seconds**) appends silence after the selected audio region. This prevents the last few milliseconds of audio from being cut off, which can happen due to PortAudio buffer flushing.
+
+Set it in your config file:
+
+```yaml
+playback:
+  silence_padding: 0.3
+```
+
+## Supported Audio Formats
+
+Audio is loaded via **soundfile**, which uses libsndfile. Supported formats include:
+
+- **WAV** (recommended) -- uncompressed, all sample rates and bit depths
+- **FLAC** -- lossless compressed
+- **OGG** (Vorbis and Opus)
+- **MP3**
+- **AIFF**
+- Many additional formats supported by libsndfile
+
+## System Requirements
+
+PortAudio is required as the system audio backend.
+
+| Platform | Installation |
+|----------|-------------|
+| Ubuntu / Debian | `sudo apt install portaudio19-dev` |
+| macOS | `brew install portaudio` |
+| Windows | Bundled with the sounddevice Python package |
+
+::: {.callout-note}
+## Remote Sessions
+
+X forwarding (`ssh -X`) does **not** forward audio. For remote work, use PulseAudio forwarding or test audio playback locally.
+:::
+
+## Audio Quality
+
+All playback preserves original audio quality:
+
+- **Sample rate** -- Matches the source file (16 kHz, 44.1 kHz, 48 kHz, etc.)
+- **Bit depth** -- Converted to Float32 for processing (no quality loss)
+- **No compression or downsampling** is applied during playback
+
+## Troubleshooting
+
+### No Sound
+
+**Problem**: Playback starts but no audio is heard.
+
+Possible causes:
+
+- System volume is muted or routed to wrong output device
+- PortAudio library is not installed
+- Audio device is not available or in use by another application
+
+Solutions:
+
+- Check system volume and output device settings.
+- Verify PortAudio is installed (see System Requirements above).
+- Close other applications that may hold exclusive access to the audio device.
+
+### Audio Noise on macOS
+
+**Problem**: Static or noise during playback, especially while the cursor is animating.
+
+Cause: On macOS, using `pg.PlotWidget` instead of `pg.GraphicsLayoutWidget` causes audio interference during cursor animation. Setting `waveform_line_width` greater than 1 also triggers this issue.
+
+Solution: Both conditions are avoided in the current codebase. If noise returns after code changes, verify that all display widgets use `GraphicsLayoutWidget` and that `waveform_line_width` is set to 1.
+
+### Playback Cutoff
+
+**Problem**: The last portion of the selected audio is not heard.
+
+Cause: PortAudio buffers may not fully flush before the stream closes.
+
+Solution: Increase `playback.silence_padding` in your config file (default is 0.3 seconds):
+
+```yaml
+playback:
+  silence_padding: 0.5
+```
+
+### Selection Won't Play
+
+**Problem**: Clicking the play button does not play the selected region.
+
+Possible causes:
+
+- Selection is too short (must be at least 10 ms)
+- No audio file is loaded
+- Playback is already active — press Escape first
+
+## See Also
+
+- [Keyboard Shortcuts](../reference/keyboard-shortcuts.html) -- Full shortcut reference
+- [Tutorial: Exploring Audio](../tutorial/02-exploring-audio.html) -- Playback workflow
+- [Waveform](waveform.html) -- Visual amplitude display

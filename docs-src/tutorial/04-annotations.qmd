@@ -1,0 +1,383 @@
+---
+title: "4. Annotations"
+subtitle: "Create multi-tier transcriptions with TextGrid support"
+---
+
+## Overview
+
+Annotations let you add time-aligned transcriptions to your audio. In this section, you will learn:
+
+- Creating and managing annotation tiers
+- Adding, moving, and removing boundaries
+- Editing interval labels
+- Using keyboard shortcuts for efficient annotation
+- Saving and loading TextGrid files
+
+## What Are Annotation Tiers?
+
+**Annotation tiers** divide your audio into labeled intervals, compatible with Praat's TextGrid format.
+
+**Common uses:**
+
+- **Phonetic transcription**: Mark phones/phonemes
+- **Word alignment**: Segment words with timestamps
+- **Prosody**: Label pitch accents and breaks
+- **Events**: Mark breathing, laughter, noise
+
+![Multi-tier annotation example](../screenshots/tutorial-04-multitiered.png){.screenshot}
+
+## Creating Tiers
+
+There are three ways to create annotation tiers:
+
+### From the Menu
+
+::: {.tutorial-steps}
+1. **Open the Annotation menu** in the menu bar
+
+   ![Add tier button](../screenshots/tutorial-04-add-tier.png){.screenshot}
+
+2. **Select "Add Tier"**
+
+3. **Enter a tier name** in the dialog (e.g., "phones", "words", "syllables")
+
+4. **Press Enter or click OK** -- a new tier appears below the spectrogram
+:::
+
+### From the Command Line
+
+Specify tiers when launching Ozen with the `--tiers` flag:
+
+```bash
+python -m ozen recording.wav --tiers words,phones
+```
+
+### From Config
+
+Set default tiers in your `ozen.yaml` config file:
+
+```yaml
+annotation:
+  default_tiers:
+    - words
+    - phones
+```
+
+These tiers are created automatically whenever you open a new audio file without an existing TextGrid.
+
+::: {.callout-tip}
+Create multiple tiers for different levels of analysis (e.g., a "words" tier and a "phones" tier). Ozen supports up to 5 tiers.
+:::
+
+### Removing and Renaming Tiers
+
+- **Remove a tier**: Annotation menu > Remove Tier
+- **Rename a tier**: Annotation menu > Rename Tier...
+
+::: {.callout-warning}
+Removing a tier deletes all its boundaries and labels. This action cannot be undone.
+:::
+
+## Loading and Saving TextGrids
+
+Ozen uses Praat's TextGrid format for annotations, with full support for escaped quotes.
+
+### Loading
+
+Load a TextGrid alongside your audio from the command line:
+
+```bash
+python -m ozen recording.wav annotations.TextGrid
+```
+
+Or from within the application: **File > Open TextGrid...**
+
+### Saving
+
+- <kbd>Ctrl+S</kbd> (Windows/Linux) or <kbd>Cmd+S</kbd> (Mac) -- Save TextGrid
+- **File > Save As...** (<kbd>Ctrl+Shift+S</kbd>) -- Save to a new location
+- **Auto-save** runs every 60 seconds to prevent data loss
+
+## Selecting Tiers
+
+When you have multiple tiers, select which one to work on:
+
+**Keyboard shortcuts:**
+
+- <kbd>1</kbd> -- Select tier 1
+- <kbd>2</kbd> -- Select tier 2
+- <kbd>3</kbd> -- Select tier 3
+- <kbd>4</kbd> -- Select tier 4
+- <kbd>5</kbd> -- Select tier 5
+
+The selected tier is highlighted visually.
+
+## Adding Boundaries
+
+Boundaries divide a tier into intervals. Each interval can have a text label.
+
+::: {.tutorial-steps}
+1. **Select the tier** you want to work on (keys 1-5)
+
+2. **Double-click on the tier** at the time position where you want a boundary
+
+   ![Adding a boundary](../screenshots/tutorial-04-add-boundary.png){.screenshot}
+
+3. A **vertical boundary line** appears, creating two intervals: before and after the boundary
+
+4. Repeat to add more boundaries
+:::
+
+**Alternative:** Press <kbd>Enter</kbd> to add a boundary at the current cursor position.
+
+::: {.callout-try}
+**Try this:** Zoom in on a word and add boundaries at the start and end of each phone. You will create a series of intervals corresponding to individual sounds.
+:::
+
+## Editing Interval Labels
+
+Each interval can have a text label (e.g., a phone symbol, word, or comment).
+
+::: {.tutorial-steps}
+1. **Click on an interval** (the space between two boundaries) to select it
+
+2. A **text input field** appears
+
+   ![Editing an interval label](../screenshots/tutorial-04-edit-label.png){.screenshot}
+
+3. **Type the label** (e.g., "a", "s", "hello", "breath")
+
+4. **Press Enter** or **click elsewhere** to finalize
+
+5. **Press Escape** to cancel without saving
+:::
+
+The text editor also finalizes when it loses focus -- clicking on the spectrogram or another tier saves your edit automatically.
+
+::: {.callout-tip}
+Use IPA symbols for phonetic transcription. Install an IPA keyboard or use copy-paste from a character palette.
+:::
+
+## Moving Boundaries
+
+You can adjust boundary positions by dragging:
+
+::: {.tutorial-steps}
+1. **Click on a boundary** line
+
+2. **Drag left or right** to adjust its position
+
+3. Release to finalize the position
+:::
+
+::: {.callout-note}
+When you move a boundary, both adjacent intervals resize accordingly. The boundaries to the left and right of the moved boundary stay fixed.
+:::
+
+## Removing Boundaries
+
+There are two ways to remove a boundary:
+
+### Right-Click Menu
+
+::: {.tutorial-steps}
+1. **Right-click on a boundary** line
+
+2. Select **"Remove"** from the context menu
+
+   ![Boundary context menu](../screenshots/tutorial-04-boundary-menu.png){.screenshot}
+
+3. The boundary is deleted, merging the two adjacent intervals
+:::
+
+### Delete Key
+
+::: {.tutorial-steps}
+1. **Hover over a boundary** -- it highlights in orange
+
+2. **Press Delete** to remove it
+:::
+
+::: {.callout-warning}
+Removing a boundary merges intervals permanently. Use <kbd>Ctrl+Z</kbd> to undo if needed.
+:::
+
+## Boundary Snapping
+
+Ozen supports **boundary snapping** to help align tiers:
+
+::: {.tutorial-steps}
+1. When adding a boundary, move your cursor close to an existing boundary on another tier
+
+2. The cursor "snaps" to align with that boundary (within a 15ms threshold)
+
+3. Double-click to place the boundary at the snapped position
+:::
+
+::: {.callout-tip}
+This feature helps maintain consistent alignment across tiers (e.g., ensuring phone boundaries align with word boundaries).
+:::
+
+## Undo and Redo
+
+Ozen has a global undo system that works across annotations, data points and audio cut / paste:
+
+- <kbd>Ctrl+Z</kbd> (Windows/Linux) or <kbd>Cmd+Z</kbd> (Mac) -- Undo last action
+- <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd> (Mac: <kbd>Cmd+Shift+Z</kbd> or <kbd>Cmd+Y</kbd>) -- Redo the last undone action
+
+Both are also in the **Edit** menu. Operations are undone in reverse chronological order, regardless of which subsystem they belong to, and redone in the order they were undone. Any new action (a boundary, a label, a data point, a cut or paste) clears what could be redone; so does loading a file.
+
+**Undoable actions:**
+
+- Adding boundaries
+- Removing boundaries
+- Moving boundaries
+- Editing interval labels
+- Adding/removing/moving data points (covered in section 5)
+- Audio cut and paste (<kbd>Ctrl+X</kbd> / <kbd>Ctrl+V</kbd>)
+
+**Non-undoable actions** (by design):
+
+- Adding/removing tiers
+- Loading audio files
+- Loading TextGrid files
+
+::: {.callout-tip}
+Get comfortable with <kbd>Ctrl+Z</kbd>. It allows you to experiment freely without worrying about mistakes.
+:::
+
+## Example Workflow: Annotating "Hello World"
+
+Let's annotate a short phrase step by step.
+
+::: {.tutorial-steps}
+1. **Load audio** with someone saying "hello world":
+
+   ```bash
+   python -m ozen helloworld.wav --tiers words,phones
+   ```
+
+2. **Select the "words" tier** (press <kbd>1</kbd>)
+
+3. **Zoom in** to see the full phrase clearly (scroll wheel or arrow keys)
+
+4. **Double-click** at the start of "hello" to add a boundary
+
+5. **Double-click** between "hello" and "world" to add a boundary
+
+6. **Double-click** at the end of "world" to add a boundary
+
+7. Now you have intervals for the phrase:
+   - Silence before "hello"
+   - "hello"
+   - "world"
+   - Silence after "world"
+
+8. **Click on the "hello" interval** and type `hello`, press Enter
+
+9. **Click on the "world" interval** and type `world`, press Enter
+
+10. **Select the "phones" tier** (press <kbd>2</kbd>)
+
+11. **Zoom in on "hello"**
+
+12. Add boundaries and labels for each phone:
+    - /h/ [h]
+    - /e/ [e]
+    - /l/ [l]
+    - /ou/ [ou]
+
+13. Repeat for "world":
+    - /w/ [w]
+    - /er/ [er]
+    - /l/ [l]
+    - /d/ [d]
+
+14. **Save** with <kbd>Ctrl+S</kbd>
+:::
+
+![Completed annotation example](../screenshots/tutorial-04-multitiered.png){.screenshot}
+
+## Keyboard Reference
+
+| Key | Action |
+|-----|--------|
+| <kbd>1</kbd>-<kbd>5</kbd> | Select annotation tier |
+| Double-click on tier | Add boundary at that position |
+| <kbd>Enter</kbd> | Add boundary at cursor position |
+| <kbd>Delete</kbd> | Remove hovered boundary (highlighted in orange) |
+| Right-click boundary | Context menu to remove |
+| Click interval | Select interval for editing |
+| <kbd>Enter</kbd> | Finalize label edit |
+| <kbd>Escape</kbd> | Cancel label edit / deselect interval |
+| <kbd>Ctrl+Z</kbd> / <kbd>Cmd+Z</kbd> | Undo |
+| <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd> / <kbd>Cmd+Shift+Z</kbd> | Redo |
+| <kbd>Ctrl+S</kbd> / <kbd>Cmd+S</kbd> | Save TextGrid |
+| <kbd>Ctrl+Shift+S</kbd> | Save TextGrid As... |
+
+## Practice Exercises
+
+1. **Create a "syllables" tier**
+   - Mark syllable boundaries in a word
+   - Label each syllable
+
+2. **Create a "phones" tier**
+   - Transcribe a short word phonetically
+   - Use IPA symbols if possible
+
+3. **Practice undo**
+   - Add several boundaries
+   - Undo them all (<kbd>Ctrl+Z</kbd> repeatedly)
+   - Bring them back (<kbd>Ctrl+Shift+Z</kbd> repeatedly)
+
+4. **Move boundaries**
+   - Add a boundary slightly off from the correct position
+   - Drag it to the correct position
+   - Use the play button to verify alignment
+
+::: {.callout-try}
+**Challenge:** Annotate a complete sentence with two tiers:
+
+1. **Words tier**: Segment into words
+2. **Phones tier**: Transcribe each word phonetically
+
+Use boundary snapping to align phone boundaries with word boundaries.
+:::
+
+## Troubleshooting
+
+**Cannot add boundary:**
+
+- Make sure you are double-clicking on the tier area, not on the spectrogram
+- Check that the correct tier is selected (keys 1-5)
+
+**Boundary appears in wrong location:**
+
+- Zoom in for more precise placement
+- Drag the boundary to adjust after placing
+
+**Cannot edit label:**
+
+- Click on the *interval* (space between boundaries), not on the boundary line itself
+- Make sure you are clicking, not double-clicking (double-click adds a boundary)
+
+**Undo does not work:**
+
+- Check that you are using the correct keyboard shortcut (<kbd>Ctrl+Z</kbd>, not <kbd>Alt+Z</kbd>)
+- Make sure the application window has focus (click on it first)
+- Remember that adding/removing tiers cannot be undone
+
+**Tier names overlap:**
+
+- Use short tier names ("W" for words, "P" for phones) if space is limited
+
+## What's Next?
+
+Now that you can create annotations, let's learn how to collect acoustic measurements at specific time points.
+
+**Next:** [5. Data Collection](05-data-collection.html) →
+
+---
+
+**Navigation:**
+[← Previous: Acoustic Analysis](03-acoustic-analysis.html) | [Tutorial Overview](index.html) | [Next: Data Collection →](05-data-collection.html)

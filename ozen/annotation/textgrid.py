@@ -8,6 +8,9 @@ from typing import TextIO
 
 from .tier import Tier, AnnotationSet
 
+# A number as Praat writes it (may be negative or in scientific notation).
+_NUM = r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?'
+
 
 def _unescape_praat_string(s: str) -> str:
     """
@@ -45,13 +48,35 @@ def read_textgrid(file_path: str | Path) -> AnnotationSet:
 
     # Detect format by looking for long-format-specific patterns
     # Long format has lines like "item [1]:" and "xmin = " with equals signs
-    is_long_format = bool(re.search(r'item\s*\[\d+\]:', content)) or \
+    is_long_format = bool(re.search(r'item\s*\[\d*\]:', content)) or \
                      bool(re.search(r'xmin\s*=', content))
 
     if is_long_format:
-        return _read_textgrid_long(content)
+        annotations = _read_textgrid_long(content)
     else:
-        return _read_textgrid_short(content)
+        annotations = _read_textgrid_short(content)
+    _check_parsed(annotations, content)
+    return annotations
+
+
+def _check_parsed(annotations: AnnotationSet, content: str):
+    """Raise if the file holds interval tiers the parser could not read.
+
+    A layout the parser doesn't recognise otherwise yields an empty or
+    partial AnnotationSet silently, which looks like "the TextGrid didn't load".
+    """
+    declared = content.count('"IntervalTier"')
+    if annotations.num_tiers < declared:
+        raise ValueError(
+            f"the file declares {declared} interval tier(s) but only "
+            f"{annotations.num_tiers} could be read (unrecognised TextGrid layout)"
+        )
+    empty = [t.name for t in annotations.get_tiers() if not t._labels]
+    if empty:
+        raise ValueError(
+            f"no intervals could be read in tier(s): {', '.join(empty)} "
+            f"(unrecognised TextGrid layout)"
+        )
 
 
 def _read_textgrid_long(content: str) -> AnnotationSet:
@@ -62,11 +87,11 @@ def _read_textgrid_long(content: str) -> AnnotationSet:
     xmin = xmax = 0.0
     for line in lines[:10]:
         if 'xmin' in line:
-            match = re.search(r'[\d.]+', line)
+            match = re.search(_NUM, line)
             if match:
                 xmin = float(match.group())
         elif 'xmax' in line:
-            match = re.search(r'[\d.]+', line)
+            match = re.search(_NUM, line)
             if match:
                 xmax = float(match.group())
             break
@@ -75,7 +100,7 @@ def _read_textgrid_long(content: str) -> AnnotationSet:
 
     # Find tier sections
     tier_pattern = re.compile(
-        r'item\s*\[\d+\]:\s*\n\s*class\s*=\s*"(IntervalTier|TextTier)"',
+        r'item\s*\[\d*\]:\s*\n\s*class\s*=\s*"(IntervalTier|TextTier)"',
         re.MULTILINE
     )
 
@@ -110,9 +135,9 @@ def _parse_interval_tier_long(block: str, tier: Tier):
     # Find all intervals
     # The text pattern handles escaped quotes: "" represents a literal "
     interval_pattern = re.compile(
-        r'intervals\s*\[\d+\]:\s*\n'
-        r'\s*xmin\s*=\s*([\d.]+)\s*\n'
-        r'\s*xmax\s*=\s*([\d.]+)\s*\n'
+        r'intervals\s*\[\d*\]:\s*\n'
+        rf'\s*xmin\s*=\s*({_NUM})\s*\n'
+        rf'\s*xmax\s*=\s*({_NUM})\s*\n'
         r'\s*text\s*=\s*"((?:[^"]|"")*)"',
         re.MULTILINE
     )

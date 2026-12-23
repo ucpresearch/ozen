@@ -45,6 +45,28 @@ from PyQt6.QtWidgets import QGraphicsItem, QMenu, QApplication
 from ..analysis.acoustic import AcousticFeatures
 from ..config import config
 from .data_points import DataPoint, DataPointCollection
+from . import overlays as overlay_registry
+
+
+# Pre-built brushes for the formant bandwidth gradient (red → pink).
+# Using per-point ``pg.mkBrush(r, g, b, a)`` in the overlay rebuild
+# allocates a QBrush + QColor for every single formant sample — with
+# 4 formants × ~1200 valid frames per 30 s view, that's ~5000 Qt
+# object allocations per render and was the dominant pan-lag cost
+# (measured at ~300 ms per overlay rebuild).  Quantising to 8 levels
+# and indexing into a pre-built list brings the cost to one tiny
+# numpy op + a bounded list-of-references.  Visually indistinguishable
+# from the continuous gradient.
+_FORMANT_BW_LEVELS = 8
+_FORMANT_BW_BRUSHES = [
+    pg.mkBrush(
+        int(200 + (i / (_FORMANT_BW_LEVELS - 1)) * 55),    # 200 → 255
+        int((i / (_FORMANT_BW_LEVELS - 1)) * 180),         #   0 → 180
+        int((i / (_FORMANT_BW_LEVELS - 1)) * 180),         #   0 → 180
+        255,
+    )
+    for i in range(_FORMANT_BW_LEVELS)
+]
 
 
 def create_spectrogram_colormap():
@@ -268,6 +290,9 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
     point_added = pyqtSignal(object)  # DataPoint
     point_removed = pyqtSignal(object)  # DataPoint
     point_moved = pyqtSignal(object)  # DataPoint
+    # New features or a different set of visible overlays (review mode
+    # records Ozen's values when either changes)
+    display_changed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -292,17 +317,9 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         self._click_start_pos: float | None = None
         self._play_button_hovered: bool = False
 
-        # Track visibility settings
-        self._track_visibility = {
-            'pitch': True,
-            'formants': True,
-            'intensity': False,
-            'cog': False,
-            'hnr': False,
-            'spectral_tilt': False,
-            'a1p0': False,  # A1-P0 nasal ratio (requires voicing)
-            'nasal_murmur': False,  # Low-freq energy ratio
-        }
+        # Track visibility, one entry per overlay in the registry
+        # (ozen/visualization/overlays.json).
+        self._track_visibility = overlay_registry.default_visible()
 
         # Data collection points
         self._data_points = DataPointCollection()
@@ -314,6 +331,16 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
 
         # Callback to get annotation intervals at a time position
         self._annotation_provider: callable | None = None
+        # Tier names in canonical order; used for Ctrl+C column headers.
+        self._tier_names: list[str] = []
+
+        # When vowel-only display mode is active, MainWindow pushes the
+        # its measured rows here via set_vowel_rows().  Ctrl+C
+        # then copies these instead of the user's data_points — the
+        # user explicitly asked that data points be ignored when vowel
+        # rows are available.
+        self._vowel_rows: list[dict] | None = None
+        self._vowel_settings: dict | None = None
 
         self._setup_layout()
         self._setup_spectrogram()
@@ -436,13 +463,6 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         )
         self._plot.addItem(self._pitch_curve)
 
-        # Intensity
-        self._intensity_curve = pg.PlotCurveItem(
-            pen=pg.mkPen(color=colors['intensity'][:3], width=colors['intensity_width']),
-            name='Intensity'
-        )
-        self._plot.addItem(self._intensity_curve)
-
         # Formants - color fades based on bandwidth (narrow=red, wide=pink)
         self._formant_items = {}
         formant_size = colors['formant_size']
@@ -457,40 +477,66 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
             self._plot.addItem(scatter)
             self._formant_items[formant_key] = {'scatter': scatter, 'size': formant_size}
 
-        # Center of Gravity
-        self._cog_curve = pg.PlotCurveItem(
-            pen=pg.mkPen(color=colors['cog'][:3], width=colors['cog_width']),
-            name='CoG'
-        )
-        self._plot.addItem(self._cog_curve)
+        # Every other overlay comes from the registry.  One plot item per
+        # overlay: a curve, a scatter (several Hz-valued fields), or
+        # "curves" — one line per field (solid, dashed, dotted), e.g. B1-B3.
+        # A "curves" overlay's extra lines live in ``_overlay_lines``; the
+        # first line is the ``_overlay_items`` entry (and legend sample).
+        self._overlay_items: dict[str, pg.GraphicsObject] = {}
+        self._overlay_lines: dict[str, list[pg.PlotCurveItem]] = {}
+        line_styles = (Qt.PenStyle.SolidLine, Qt.PenStyle.DashLine, Qt.PenStyle.DotLine)
+        for spec in overlay_registry.all_overlays():
+            if spec.kind in ('pitch', 'formants'):
+                continue
+            color = spec.pen_color()
+            if spec.kind == 'scatter':
+                item = pg.ScatterPlotItem(
+                    pen=None, brush=pg.mkBrush(*color, 200),
+                    size=max(3, int(formant_size * 0.6)), name=spec.label)
+            elif spec.kind == 'curves':
+                lines = [pg.PlotCurveItem(
+                    pen=pg.mkPen(color=color, width=spec.pen_width(),
+                                 style=line_styles[i % len(line_styles)]),
+                    connect='finite') for i in range(len(spec.fields))]
+                for extra_line in lines[1:]:
+                    extra_line.hide()
+                    self._plot.addItem(extra_line)
+                self._overlay_lines[spec.key] = lines
+                item = lines[0]
+            else:
+                style = Qt.PenStyle.DashLine if spec.dashed else Qt.PenStyle.SolidLine
+                item = pg.PlotCurveItem(
+                    pen=pg.mkPen(color=color, width=spec.pen_width(), style=style),
+                    connect='finite', name=spec.label)
+            item.hide()
+            self._plot.addItem(item)
+            self._overlay_items[spec.key] = item
 
-        # HNR (dashed line)
-        self._hnr_curve = pg.PlotCurveItem(
-            pen=pg.mkPen(color=colors['hnr'][:3], width=colors['hnr_width'], style=Qt.PenStyle.DashLine),
-            name='HNR'
-        )
-        self._plot.addItem(self._hnr_curve)
+        # Legend for the extra overlays: they have no axis of their own,
+        # so each entry names the overlay and the range it is drawn over.
+        self._overlay_legend = pg.LegendItem(
+            offset=(8, 8), labelTextSize='8pt', labelTextColor=(30, 30, 30),
+            brush=pg.mkBrush(255, 255, 255, 190),
+            pen=pg.mkPen(180, 180, 180))
+        self._overlay_legend.setParentItem(self._plot.vb)
+        self._overlay_legend.hide()
+        self._legend_keys: tuple = ()
+        self._legend_has_entries = False
+        # The hover info box takes the legend's corner when the cursor is
+        # on the right-hand side (so it doesn't sit over what you're
+        # pointing at); the legend steps aside meanwhile.
+        self._legend_yielded = False
 
-        # Spectral tilt
-        self._tilt_curve = pg.PlotCurveItem(
-            pen=pg.mkPen(color=colors['spectral_tilt'][:3], width=colors['spectral_tilt_width']),
-            name='Spectral Tilt'
-        )
-        self._plot.addItem(self._tilt_curve)
-
-        # A1-P0 nasal ratio (requires voicing)
-        self._a1p0_curve = pg.PlotCurveItem(
-            pen=pg.mkPen(color=colors['a1p0'][:3], width=colors['a1p0_width']),
-            name='A1-P0'
-        )
-        self._plot.addItem(self._a1p0_curve)
-
-        # Nasal murmur ratio (dashed line)
-        self._nasal_murmur_curve = pg.PlotCurveItem(
-            pen=pg.mkPen(color=colors['nasal_murmur'][:3], width=colors['nasal_murmur_width'], style=Qt.PenStyle.DashLine),
-            name='Nasal Murmur'
-        )
-        self._plot.addItem(self._nasal_murmur_curve)
+        # Review mode: the open row's table values, a hollow diamond each
+        # (dark outline under the overlay's colour) with the column name.
+        self._reference_marks: list = []
+        self._ref_outline = pg.ScatterPlotItem(
+            symbol='d', size=14, brush=None, pen=pg.mkPen(0, 0, 0, 180, width=3.5))
+        self._ref_scatter = pg.ScatterPlotItem(symbol='d', size=14, brush=None)
+        self._ref_labels: list[pg.TextItem] = []
+        for item in (self._ref_outline, self._ref_scatter):
+            item.setZValue(900)
+            self._plot.addItem(item)
 
     def _setup_cursor(self):
         """Setup playback cursor."""
@@ -518,6 +564,7 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         self._duration = duration
         self._freq_start = 0.0
         self._freq_end = max_frequency
+        self._features = None   # the previous file's
         self._spectrogram_time_range = None
         self._show_placeholder = False
         self._spectrogram_data = None
@@ -535,6 +582,8 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         spectrogram_db: np.ndarray
     ):
         """Set the spectrogram data."""
+        old_range = (None if self._frequencies is None
+                     else (self._freq_start, self._freq_end))
         self._times = times
         self._frequencies = frequencies
         self._spectrogram_data = spectrogram_db
@@ -578,6 +627,11 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         self._show_placeholder = False
         self._placeholder_text.hide()
         self._spectrogram_img.show()
+
+        # Overlays are scaled to the frequency axis, and pitch waits for it:
+        # features that arrived first (short files) are drawn now.
+        if (f_start, f_end) != old_range:
+            self._update_overlays()
 
     def show_placeholder(self, message: str):
         """Show a placeholder message instead of the spectrogram.
@@ -657,6 +711,57 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         """Set acoustic features for overlay display."""
         self._features = features
         self._update_overlays()
+        self.display_changed.emit()
+
+    def get_features(self) -> AcousticFeatures | None:
+        return self._features
+
+    def visible_overlays(self) -> dict[str, bool]:
+        return dict(self._track_visibility)
+
+    def set_reference_marks(self, marks: list[tuple[float, float, str, str]]):
+        """Review mode: draw table values as ``(time, value, overlay key, label)``."""
+        self._reference_marks = list(marks)
+        self._draw_reference_marks()
+
+    def _draw_reference_marks(self):
+        for label in self._ref_labels:
+            self._plot.removeItem(label)
+        self._ref_labels = []
+        xs, ys, pens = [], [], []
+        f_start, f_end = self._freq_start, self._freq_end
+        for time, value, key, text in self._reference_marks:
+            try:
+                spec = overlay_registry.get(key)
+            except KeyError:
+                continue
+            # Off the overlay's scale: pin to the edge and say so, rather
+            # than let it pass for the edge value (to_screen clips)
+            if spec.scale == 'hz':
+                lo, hi = f_start, f_end
+            elif spec.scale == 'log_pitch':
+                lo, hi = self._pitch_min, self._pitch_max
+            else:
+                lo, hi = spec.lo, spec.hi
+            if not np.isfinite(value) or (spec.scale == 'log_pitch' and value <= 0):
+                continue
+            if value > hi or value < lo:
+                text = f"{text} {value:g} {'▲' if value > hi else '▼'}"
+            y = float(spec.to_screen(np.array([min(max(value, lo), hi)]), f_start, f_end,
+                                     (self._pitch_min, self._pitch_max))[0])
+            if not np.isfinite(y):
+                continue
+            color = spec.pen_color()
+            xs.append(time)
+            ys.append(y)
+            pens.append(pg.mkPen(*color, width=1.8))
+            label = pg.TextItem(text, color=color, anchor=(-0.25, 0.5))
+            label.setPos(time, y)
+            label.setZValue(901)
+            self._plot.addItem(label)
+            self._ref_labels.append(label)
+        self._ref_outline.setData(xs, ys)
+        self._ref_scatter.setData(xs, ys, pen=pens)
 
     def _update_overlays(self):
         """Update overlay plots with current feature data."""
@@ -706,19 +811,6 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         else:
             self._pitch_curve.hide()
 
-        # Intensity
-        if self._track_visibility['intensity'] and self._frequencies is not None:
-            valid = ~np.isnan(f.intensity)
-            f_start = self._freq_start
-            f_end = self._freq_end
-            freq_range = f_end - f_start
-            scaled_intensity = (f.intensity - 30) / 60 * freq_range + f_start
-            scaled_intensity = np.clip(scaled_intensity, f_start, f_end)
-            self._intensity_curve.setData(f.times[valid], scaled_intensity[valid])
-            self._intensity_curve.show()
-        else:
-            self._intensity_curve.hide()
-
         # Formants with bandwidth-based coloring (higher bandwidth = more pink/white)
         if self._track_visibility['formants']:
             bw_keys = {'F1': 'B1', 'F2': 'B2', 'F3': 'B3', 'F4': 'B4'}
@@ -740,102 +832,115 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
                         bw_vals = f.bandwidths[bw_key][valid]
                         bw_vals = np.nan_to_num(bw_vals, nan=bw_max)
 
-                        # Create colors: red (200,0,0) -> pink/white (255,180,180)
-                        # Higher bandwidth = more white mixed in
+                        # Quantise the red→pink gradient to
+                        # ``_FORMANT_BW_LEVELS`` pre-built brushes and
+                        # index into them.  See the module-level
+                        # comment for why this beats per-point
+                        # ``pg.mkBrush`` (8x–20x faster per render).
                         t = np.clip((bw_vals - bw_min) / (bw_max - bw_min), 0, 1)
-                        # Interpolate from red to pink
-                        r = (200 + t * 55).astype(int)   # 200 -> 255
-                        g = (0 + t * 180).astype(int)    # 0 -> 180
-                        b = (0 + t * 180).astype(int)    # 0 -> 180
-
-                        brushes = [pg.mkBrush(r[i], g[i], b[i], 255) for i in range(len(r))]
+                        level_idx = (t * (_FORMANT_BW_LEVELS - 1)).astype(int)
+                        brushes = [_FORMANT_BW_BRUSHES[i] for i in level_idx]
                         items['scatter'].setData(times_valid, freqs_valid, size=size, brush=brushes)
                     else:
                         # No bandwidth info - use default red
                         items['scatter'].setData(times_valid, freqs_valid, size=size)
+                else:
+                    # All-NaN: explicitly clear the scatter.  Without
+                    # this, pyqtgraph keeps the previous render's
+                    # points painted — visible as stale "formants on
+                    # non-vowels" when blanking the dense formants
+                    # before the vowel overlay writes sparse rows.
+                    items['scatter'].setData([], [])
 
                 items['scatter'].show()
         else:
             for items in self._formant_items.values():
                 items['scatter'].hide()
 
-        # Center of Gravity
-        if self._track_visibility['cog']:
-            valid = ~np.isnan(f.cog)
-            self._cog_curve.setData(f.times[valid], f.cog[valid])
-            self._cog_curve.show()
-        else:
-            self._cog_curve.hide()
+        self._update_registry_overlays(f)
+        self._draw_reference_marks()
 
-        # HNR
-        if self._track_visibility['hnr'] and self._frequencies is not None:
-            valid = ~np.isnan(f.hnr)
-            f_start = self._freq_start
-            f_end = self._freq_end
-            freq_range = f_end - f_start
-            scaled_hnr = (f.hnr + 10) / 50 * freq_range + f_start
-            scaled_hnr = np.clip(scaled_hnr, f_start, f_end)
-            self._hnr_curve.setData(f.times[valid], scaled_hnr[valid])
-            self._hnr_curve.show()
-        else:
-            self._hnr_curve.hide()
-
-        # Spectral tilt (dB, typically -20 to +20 range)
-        if self._track_visibility['spectral_tilt'] and self._frequencies is not None:
-            valid = ~np.isnan(f.spectral_tilt)
-            f_start = self._freq_start
-            f_end = self._freq_end
-            freq_range = f_end - f_start
-            # Map spectral tilt (-20 to +40 dB) to frequency range
-            scaled_tilt = (f.spectral_tilt + 20) / 60 * freq_range + f_start
-            scaled_tilt = np.clip(scaled_tilt, f_start, f_end)
-            self._tilt_curve.setData(f.times[valid], scaled_tilt[valid])
-            self._tilt_curve.show()
-        else:
-            self._tilt_curve.hide()
-
-        # A1-P0 nasal ratio (requires voicing/pitch detection)
-        if self._track_visibility['a1p0'] and self._frequencies is not None:
-            try:
-                valid = ~np.isnan(f.nasal_ratio)
-                if np.any(valid):
-                    f_start = self._freq_start
-                    f_end = self._freq_end
-                    freq_range = f_end - f_start
-                    # A1-P0 in dB: map -20 to +20 range
-                    scaled_a1p0 = (f.nasal_ratio + 20) / 40 * freq_range + f_start
-                    scaled_a1p0 = np.clip(scaled_a1p0, f_start, f_end)
-                    self._a1p0_curve.setData(f.times[valid], scaled_a1p0[valid])
-                    self._a1p0_curve.show()
-                else:
-                    self._a1p0_curve.hide()
-            except AttributeError:
-                self._a1p0_curve.hide()
-        else:
-            self._a1p0_curve.hide()
-
-        # Nasal murmur ratio (low-freq energy / total energy)
-        if self._track_visibility['nasal_murmur'] and self._frequencies is not None:
-            valid = ~np.isnan(f.nasal_murmur_ratio)
-            if np.any(valid):
-                f_start = self._freq_start
-                f_end = self._freq_end
-                freq_range = f_end - f_start
-                # Murmur ratio 0-1: direct mapping to frequency range
-                scaled_murmur = f.nasal_murmur_ratio * freq_range + f_start
-                scaled_murmur = np.clip(scaled_murmur, f_start, f_end)
-                self._nasal_murmur_curve.setData(f.times[valid], scaled_murmur[valid])
-                self._nasal_murmur_curve.show()
+    def _update_registry_overlays(self, f: AcousticFeatures):
+        """Draw every registry overlay other than pitch and formants."""
+        f_start, f_end = self._freq_start, self._freq_end
+        pitch_range = (self._pitch_min, self._pitch_max)
+        shown: list = []
+        for spec in overlay_registry.all_overlays():
+            item = self._overlay_items.get(spec.key)
+            if item is None:
+                continue
+            arrays = spec.arrays(f)
+            lines = self._overlay_lines.get(spec.key, [item])
+            if (not self._track_visibility.get(spec.key)
+                    or self._frequencies is None
+                    or any(a is None for a in arrays)):
+                for line in lines:
+                    line.hide()
+                continue
+            if spec.kind == 'scatter':
+                xs = np.concatenate([f.times] * len(arrays))
+                ys = np.concatenate(arrays)
+                ok = np.isfinite(ys)
+                item.setData(xs[ok], ys[ok])
+            elif spec.kind == 'curves':
+                for line, arr in zip(lines, spec.drawn(f)):
+                    line.setData(f.times, spec.to_screen(arr, f_start, f_end, pitch_range))
+                    line.show()
             else:
-                self._nasal_murmur_curve.hide()
-        else:
-            self._nasal_murmur_curve.hide()
+                # Full arrays, NaN kept: connect='finite' then breaks the
+                # line at gaps (unvoiced F0, no fit) instead of drawing
+                # straight ramps across them.
+                scaled = spec.to_screen(arrays[0], f_start, f_end, pitch_range)
+                item.setData(f.times, scaled)
+            item.show()
+            if not spec.pinned:
+                shown.append(spec)
+        hidden = [spec for spec in overlay_registry.all_overlays()
+                  if spec.needs_method
+                  and self._track_visibility.get(spec.key)
+                  and not spec.available(f)]
+        self._update_overlay_legend(shown, hidden)
+
+    def _update_overlay_legend(self, specs: list, hidden: list = ()):
+        keys = (tuple((s.key, s.is_smoothed(self._features)) for s in specs)
+                + (('hidden', *(s.key for s in hidden)),))
+        if keys == self._legend_keys:
+            return
+        self._legend_keys = keys
+        self._overlay_legend.clear()
+        for spec in specs:
+            rng = spec.range_text().replace(', bottom to top', '')
+            if spec.scale == 'hz':
+                rng = 'Hz'
+            elif spec.scale == 'log_pitch':
+                rng = 'pitch axis'
+            label = spec.label + (", smoothed" if spec.is_smoothed(self._features) else "")
+            if spec.kind == 'curves':
+                styles = ('solid', 'dashed', 'dotted')
+                rng = ", ".join(f"{c} {styles[i % 3]}"
+                                for i, c in enumerate(spec.columns)) + "; " + rng
+            self._overlay_legend.addItem(
+                self._overlay_items[spec.key], f"{label}  ({rng})")
+        if hidden:
+            # A sample-less row: says why chosen overlays aren't drawn.
+            note = pg.PlotDataItem(pen=None)
+            self._overlay_legend.addItem(
+                note, f"<i>{len(hidden)} overlay"
+                      f"{'s' if len(hidden) > 1 else ''} hidden (needs Method: "
+                      f"{' or '.join(dict.fromkeys(s.method_label for s in hidden))})</i>")
+        self._legend_has_entries = bool(specs) or bool(hidden)
+        self._apply_legend_visibility()
+
+    def _apply_legend_visibility(self):
+        self._overlay_legend.setVisible(
+            self._legend_has_entries and not self._legend_yielded)
 
     def set_track_visible(self, track_name: str, visible: bool):
-        """Set visibility of an overlay track."""
+        """Set visibility of an overlay (a registry key)."""
         if track_name in self._track_visibility:
             self._track_visibility[track_name] = visible
             self._update_overlays()
+            self.display_changed.emit()
 
     def set_colormap(self, name: str):
         """Change the spectrogram colormap."""
@@ -847,16 +952,38 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
     # Data Collection Points
     # -------------------------------------------------------------------------
 
-    def set_annotation_provider(self, provider: callable):
+    def set_annotation_provider(
+        self, provider: callable, tier_names: list[str] | None = None,
+    ):
         """Set a callback to get annotation intervals at a time position.
 
         The callback should accept a time (float) and return a dict mapping
-        tier names to interval text at that time.
+        tier names to interval text at that time.  ``tier_names`` controls
+        the column order used when rendering tier lookups in clipboard /
+        export output.
 
         Args:
             provider: Callable[[float], dict[str, str]]
+            tier_names: Canonical tier order for column headers
         """
         self._annotation_provider = provider
+        if tier_names is not None:
+            self._tier_names = list(tier_names)
+
+    def set_vowel_rows(
+        self,
+        rows: list[dict] | None,
+        settings: dict | None = None,
+    ):
+        """Publish the most recent vowel-mode extraction for Ctrl+C use.
+
+        Called by MainWindow after the vowel-only overlay thread
+        completes.  Pass ``(None, None)`` to clear when vowel mode
+        turns off or when a fresh overlay is in flight (so Ctrl+C
+        doesn't return stale rows).
+        """
+        self._vowel_rows = rows
+        self._vowel_settings = settings
 
     def get_data_points(self) -> DataPointCollection:
         """Get the data point collection."""
@@ -971,6 +1098,50 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
 
         return result
 
+    def redo_data_point(self) -> bool:
+        """Redo the last undone data point action.
+
+        Returns:
+            True if an action was redone, False otherwise
+        """
+        if not self._data_points._redo_stack:
+            return False
+
+        action_type, data = self._data_points._redo_stack[-1]
+
+        result = self._data_points.redo()
+        if result:
+            if action_type == 'add':
+                # The point is back - create its visual
+                point = data['point']
+                self._create_data_point_item(point)
+                self.point_added.emit(point)
+
+            elif action_type == 'remove':
+                # Removed again - drop its visual
+                point = data['point']
+                item = self._data_point_items.pop(point.id, None)
+                if item is not None:
+                    self._plot.removeItem(item)
+                if self._hovered_point_id == point.id:
+                    self._hovered_point_id = None
+                self.point_removed.emit(point)
+
+            elif action_type == 'move':
+                point_id = data['point_id']
+                if point_id in self._data_point_items:
+                    self._data_point_items[point_id].set_position(
+                        data['new_time'], data['new_frequency'])
+                point = self._data_points.get_point_by_id(point_id)
+                if point:
+                    self.point_moved.emit(point)
+
+        return result
+
+    def clear_data_point_redo(self):
+        """Forget the undone data point actions (a new action was taken)."""
+        self._data_points.clear_redo()
+
     def clear_data_points(self):
         """Remove all data points."""
         for item in self._data_point_items.values():
@@ -979,6 +1150,56 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         self._data_points.clear()
         self._hovered_point_id = None
         self._dragging_point_id = None
+
+    def apply_cut(self, t1: float, t2: float) -> list[DataPoint]:
+        """Cut data points in ``[t1, t2)`` and shift later points left.
+
+        Returns the dropped points so the caller can stash them on the
+        global audio undo stack.  Visual items for the dropped points
+        are removed; surviving items have their positions refreshed.
+        """
+        delta = t2 - t1
+        dropped = self._data_points.remove_points_in(t1, t2)
+        for p in dropped:
+            item = self._data_point_items.pop(p.id, None)
+            if item is not None:
+                self._plot.removeItem(item)
+            self.point_removed.emit(p)
+
+        self._data_points.shift_points_after(t1, -delta)
+        for p in self._data_points.points:
+            item = self._data_point_items.get(p.id)
+            if item is not None:
+                item.set_position(p.time, p.frequency)
+        return dropped
+
+    def apply_paste(self, t: float, clip_duration: float,
+                    points: list[tuple[float, float]]) -> list[DataPoint]:
+        """Make room for a paste at ``t`` and insert clipboard points.
+
+        ``points`` is the clipboard's ``(rel_time, frequency)`` list.
+        Existing points with ``time > t`` shift right by ``clip_duration``;
+        clipboard points land at ``t + rel_time``.  Returns the
+        newly created points so the caller can record them for undo.
+        """
+        self._data_points.shift_points_after(t, clip_duration)
+        for p in self._data_points.points:
+            item = self._data_point_items.get(p.id)
+            if item is not None:
+                item.set_position(p.time, p.frequency)
+
+        created = self._data_points.insert_points(t, points)
+        for p in created:
+            self._create_data_point_item(p)
+        return created
+
+    def reinsert_dropped_points(self, dropped: list[DataPoint]) -> None:
+        """Restore points dropped by a previous ``apply_cut`` (undo path)."""
+        if not dropped:
+            return
+        self._data_points.reinsert_points(dropped)
+        for p in dropped:
+            self._create_data_point_item(p)
 
     def _get_acoustic_values_at_time_raw(self, time: float) -> dict:
         """Get raw acoustic values at a time (numeric only, for export)."""
@@ -998,41 +1219,7 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
 
         # Get values if within reasonable range
         if abs(f.times[time_idx] - time) < 0.05:  # Within 50ms
-            # Pitch
-            if not np.isnan(f.f0[time_idx]):
-                values['Pitch'] = round(f.f0[time_idx], 1)
-
-            # Intensity
-            if not np.isnan(f.intensity[time_idx]):
-                values['Intensity'] = round(f.intensity[time_idx], 1)
-
-            # Formants
-            for key in ['F1', 'F2', 'F3', 'F4']:
-                if key in f.formants and not np.isnan(f.formants[key][time_idx]):
-                    values[key] = round(f.formants[key][time_idx], 0)
-
-            # HNR
-            if not np.isnan(f.hnr[time_idx]):
-                values['HNR'] = round(f.hnr[time_idx], 1)
-
-            # CoG
-            if not np.isnan(f.cog[time_idx]):
-                values['CoG'] = round(f.cog[time_idx], 0)
-
-            # Spectral tilt
-            if not np.isnan(f.spectral_tilt[time_idx]):
-                values['Tilt'] = round(f.spectral_tilt[time_idx], 1)
-
-            # Nasal ratio (A1-P0)
-            try:
-                if not np.isnan(f.nasal_ratio[time_idx]):
-                    values['A1-P0'] = round(f.nasal_ratio[time_idx], 1)
-            except AttributeError:
-                pass
-
-            # Nasal murmur ratio
-            if not np.isnan(f.nasal_murmur_ratio[time_idx]):
-                values['Nasal'] = round(f.nasal_murmur_ratio[time_idx], 3)
+            values = overlay_registry.values_at(f, time_idx)
 
         return values
 
@@ -1319,8 +1506,9 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
 
         # Vertical scroll = zoom only, centered on mouse position
         if delta_y != 0 and delta_x == 0:
-            # Don't zoom in past 10ms view
-            if delta_y > 0 and x_range <= 0.01:
+            min_view = config['analysis']['min_view_duration']
+            # Don't zoom in past the configured minimum view width.
+            if delta_y > 0 and x_range <= min_view:
                 ev.accept()
                 return
 
@@ -1339,7 +1527,7 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
 
             # Calculate new range keeping mouse position fixed
             left_frac = (mouse_x - x_min) / x_range
-            new_range = max(x_range * factor, 0.01)
+            new_range = max(x_range * factor, min_view)
 
             new_min = mouse_x - left_frac * new_range
             new_max = mouse_x + (1 - left_frac) * new_range
@@ -1370,69 +1558,174 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         super().keyPressEvent(ev)
 
     def _copy_all_points_to_clipboard(self) -> bool:
-        """Copy all data points to clipboard as TSV.
+        """Copy clipboard-friendly TSV of whatever the user is inspecting.
 
-        Returns:
-            True if points were copied, False if no points exist
+        Two modes, chosen automatically:
+
+        - **Vowel-only mode** (``self._vowel_rows`` populated):
+          emit the measured rows — each measurement
+          point (20 / 50 / 80 / ``stable``) is a row, with the source
+          tier's label and every tier's interval text at the
+          measurement time.  User-placed data points (if any) are
+          merged in with ``point='point'``.  No "Frequency" column —
+          vowel measurements don't have one.
+
+        - **Data-point mode** (the default):  today's columns plus a
+          column per tier, filled via ``annotation_provider`` at copy
+          time so labels reflect current edits.
+
+        Returns True if anything was copied.
         """
-        points = self._data_points.points
+        if self._vowel_rows:
+            return self._copy_vowel_rows_to_clipboard()
+        return self._copy_data_points_to_clipboard()
 
+    def _copy_data_points_to_clipboard(self) -> bool:
+        """Copy the user's data points (the pre-vowel-mode behaviour)."""
+        points = self._data_points.points
         if not points:
             return False
 
-        # Build column list based on visible tracks
-        columns = ['Time', 'Frequency']
+        acoustic_columns = overlay_registry.columns_for(
+            self._track_visibility, self._features)
 
-        # Add acoustic value columns for visible tracks only
-        acoustic_columns = []
-        if self._track_visibility.get('pitch', False):
-            acoustic_columns.append('Pitch')
+        columns = ['Time', 'Frequency', *acoustic_columns, *self._tier_names]
 
-        if self._track_visibility.get('formants', False):
-            acoustic_columns.extend(['F1', 'F2', 'F3', 'F4'])
-
-        if self._track_visibility.get('intensity', False):
-            acoustic_columns.append('Intensity')
-
-        if self._track_visibility.get('cog', False):
-            acoustic_columns.append('CoG')
-
-        if self._track_visibility.get('hnr', False):
-            acoustic_columns.append('HNR')
-
-        if self._track_visibility.get('spectral_tilt', False):
-            acoustic_columns.append('Tilt')
-
-        if self._track_visibility.get('a1p0', False):
-            acoustic_columns.append('A1-P0')
-
-        if self._track_visibility.get('nasal_murmur', False):
-            acoustic_columns.append('Nasal')
-
-        columns.extend(acoustic_columns)
-
-        # Build rows
-        rows = []
+        rows: list[str] = []
         sorted_points = sorted(points, key=lambda p: p.time)
-
         for point in sorted_points:
             row = [f"{point.time:.4f}", f"{point.frequency:.1f}"]
-
-            # Add acoustic values in column order
             for col in acoustic_columns:
-                # Map column name to acoustic_values key
                 value = point.acoustic_values.get(col, '')
                 row.append(str(value) if value else '')
-
+            # Tier labels — query fresh via the provider so edits
+            # made after the point was placed are reflected.
+            tier_lookup = {}
+            if self._annotation_provider is not None:
+                try:
+                    tier_lookup = self._annotation_provider(point.time) or {}
+                except Exception:
+                    tier_lookup = {}
+            # Fall back to whatever the point captured at add-time.
+            for tier_name in self._tier_names:
+                row.append(
+                    tier_lookup.get(tier_name,
+                                    point.annotation_intervals.get(tier_name, ''))
+                )
             rows.append('\t'.join(row))
 
-        # Format as tab-separated values with header
         clipboard_text = '\t'.join(columns) + '\n' + '\n'.join(rows)
+        QApplication.clipboard().setText(clipboard_text)
+        return True
 
-        # Copy to clipboard
-        clipboard = QApplication.clipboard()
-        clipboard.setText(clipboard_text)
+    def _copy_vowel_rows_to_clipboard(self) -> bool:
+        """Copy the most recent vowel-mode measurements + any user points.
 
+        Columns: Time, Label, Point, F1, F2, F3, B1, B2, B3, F0, <tiers>.
+        Vowel rows contribute point=20/50/80/stable; user-placed data
+        points contribute point='point' and get F1-F3/B1-B3/F0 from
+        their ``acoustic_values``.  Output is sorted by time.
+
+        If a selection range is active (i.e. the user has clicked a
+        vowel interval or manually drag-selected), rows are scoped to
+        that range — so Ctrl+C returns just the selected vowel's
+        measurements rather than every vowel in the visible view.
+        No selection → copy everything (behaves like "export all").
+        """
+        vowel_rows = self._vowel_rows or []
+        data_pts = self._data_points.points
+
+        # Scope to the active selection, if any.  Small epsilon so a
+        # vowel whose boundary lands exactly on the selection edge
+        # isn't excluded by float-rounding.
+        selection = self.get_selection()
+        if selection is not None:
+            sstart, send = selection
+            eps = 1e-6
+            def _in_range(t: float) -> bool:
+                return (sstart - eps) <= t <= (send + eps)
+            scoped_rows = []
+            for r in vowel_rows:
+                t = r.get('time')
+                try:
+                    if t not in (None, '') and _in_range(float(t)):
+                        scoped_rows.append(r)
+                except (TypeError, ValueError):
+                    pass
+            vowel_rows = scoped_rows
+            data_pts = [p for p in data_pts if _in_range(p.time)]
+
+        if not vowel_rows and not data_pts:
+            return False
+
+        columns = (
+            ['Time', 'Label', 'Point',
+             'F1', 'F2', 'F3', 'B1', 'B2', 'B3', 'F0']
+            + list(self._tier_names)
+        )
+
+        def _tier_cells(time: float, fallback: dict | None = None) -> list[str]:
+            lookup: dict[str, str] = {}
+            if self._annotation_provider is not None:
+                try:
+                    lookup = self._annotation_provider(time) or {}
+                except Exception:
+                    lookup = {}
+            fallback = fallback or {}
+            return [
+                lookup.get(n, fallback.get(n, '')) for n in self._tier_names
+            ]
+
+        def _fmt(v):
+            if v in (None, ''):
+                return ''
+            return str(v)
+
+        merged: list[tuple[float, list[str]]] = []
+
+        # Vowel-extraction rows
+        for r in vowel_rows:
+            t = r.get('time')
+            if t in (None, ''):
+                continue
+            try:
+                t_f = float(t)
+            except (TypeError, ValueError):
+                continue
+            row = [
+                f"{t_f:.4f}",
+                _fmt(r.get('label')),
+                _fmt(r.get('point')),
+                _fmt(r.get('F1')), _fmt(r.get('F2')), _fmt(r.get('F3')),
+                _fmt(r.get('B1')), _fmt(r.get('B2')), _fmt(r.get('B3')),
+                _fmt(r.get('F0')),
+            ]
+            row.extend(_tier_cells(t_f))
+            merged.append((t_f, row))
+
+        # User-placed data points, if any — marked with Point='point'
+        for p in data_pts:
+            t_f = p.time
+            av = p.acoustic_values or {}
+            row = [
+                f"{t_f:.4f}",
+                # Label comes from whichever tier the user has
+                # designated as the vowel tier, if set.
+                (_fmt((self._annotation_provider(t_f) or {}).get(
+                    (self._vowel_settings or {}).get('tier', '')))
+                 if self._annotation_provider else ''),
+                'point',
+                _fmt(av.get('F1')), _fmt(av.get('F2')), _fmt(av.get('F3')),
+                _fmt(av.get('B1')), _fmt(av.get('B2')), _fmt(av.get('B3')),
+                _fmt(av.get('Pitch') or av.get('F0')),
+            ]
+            row.extend(_tier_cells(t_f, p.annotation_intervals))
+            merged.append((t_f, row))
+
+        merged.sort(key=lambda pair: pair[0])
+        body = '\n'.join('\t'.join(r) for _, r in merged)
+        clipboard_text = '\t'.join(columns) + '\n' + body
+        QApplication.clipboard().setText(clipboard_text)
         return True
 
     def _get_acoustic_values_at_time(self, time: float) -> dict:
@@ -1451,48 +1744,50 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         if time_idx > 0 and abs(f.times[time_idx - 1] - time) < abs(f.times[time_idx] - time):
             time_idx -= 1
 
-        # Get values if within reasonable range
-        if abs(f.times[time_idx] - time) < 0.05:  # Within 50ms
-            # Pitch
-            if not np.isnan(f.f0[time_idx]):
-                values['Pitch'] = f"{f.f0[time_idx]:.1f} Hz"
+        if abs(f.times[time_idx] - time) >= 0.05:  # Within 50ms only
+            return values
 
-            # Intensity
-            if not np.isnan(f.intensity[time_idx]):
-                values['Intensity'] = f"{f.intensity[time_idx]:.1f} dB"
-
-            # Formants with bandwidths
-            for key in ['F1', 'F2', 'F3', 'F4']:
-                if key in f.formants and not np.isnan(f.formants[key][time_idx]):
-                    formant_val = f"{f.formants[key][time_idx]:.0f} Hz"
-                    # Add bandwidth if available
-                    bw_key = 'B' + key[1]  # F1 -> B1, etc.
-                    if bw_key in f.bandwidths and not np.isnan(f.bandwidths[bw_key][time_idx]):
-                        formant_val += f" (bw:{f.bandwidths[bw_key][time_idx]:.0f})"
-                    values[key] = formant_val
-
-            # HNR
-            if not np.isnan(f.hnr[time_idx]):
-                values['HNR'] = f"{f.hnr[time_idx]:.1f} dB"
-
-            # CoG
-            if not np.isnan(f.cog[time_idx]):
-                values['CoG'] = f"{f.cog[time_idx]:.0f} Hz"
-
-            # Spectral tilt
-            if not np.isnan(f.spectral_tilt[time_idx]):
-                values['Tilt'] = f"{f.spectral_tilt[time_idx]:.1f} dB"
-
-            # Nasal ratio (A1-P0) - requires pitch detection
-            try:
-                if not np.isnan(f.nasal_ratio[time_idx]):
-                    values['A1-P0'] = f"{f.nasal_ratio[time_idx]:.1f} dB"
-            except AttributeError:
-                pass  # Old features without nasal_ratio
-
-            # Nasal murmur ratio (low-freq energy ratio)
-            if not np.isnan(f.nasal_murmur_ratio[time_idx]):
-                values['Nasal'] = f"{f.nasal_murmur_ratio[time_idx]:.2f}"
+        # Every praatfan measure (as always), plus a plugin method's ones
+        # the user has switched on.  Those marked beside_formants (standard
+        # errors) go on the formant lines themselves, after the bandwidth.
+        # The hover box reports the frame's own (raw) values; smoothed ones
+        # are what the lines draw.
+        beside: dict[str, list[str]] = {}
+        for spec in overlay_registry.all_overlays():
+            if not spec.beside_formants or not self._track_visibility.get(spec.key):
+                continue
+            raw = [overlay_registry._field(f, fld) for fld in spec.fields]
+            for col, arr in zip(spec.columns, raw):
+                if arr is not None and time_idx < len(arr) and np.isfinite(arr[time_idx]):
+                    beside.setdefault('F' + col.rsplit('F', 1)[-1], []).append(
+                        f"{spec.beside_formants}:{arr[time_idx]:.{spec.decimals}f}")
+        for spec in overlay_registry.all_overlays():
+            if spec.needs_method and not self._track_visibility.get(spec.key):
+                continue
+            if spec.beside_formants or spec.key == 'bandwidths':
+                continue    # already on the formant lines (se:, bw:)
+            arrays = spec.arrays(f)
+            if any(a is None or time_idx >= len(a) for a in arrays):
+                continue
+            unit = f" {spec.unit}" if spec.unit else ""
+            if spec.kind == 'formants':
+                for col, arr in zip(spec.columns, arrays):
+                    v = arr[time_idx]
+                    if not np.isfinite(v):
+                        continue
+                    extras = []
+                    bw = f.bandwidths.get('B' + col[1:])
+                    if bw is not None and np.isfinite(bw[time_idx]):
+                        extras.append(f"bw:{bw[time_idx]:.0f}")
+                    extras.extend(beside.get(col, ()))
+                    values[col] = f"{v:.0f} Hz" + (f" ({', '.join(extras)})" if extras else "")
+                continue
+            vals = [a[time_idx] for a in arrays]
+            if not any(np.isfinite(v) for v in vals):
+                continue
+            nums = " / ".join(f"{v:.{spec.decimals}f}" if np.isfinite(v) else "–"
+                              for v in vals)
+            values[spec.label] = nums + unit
 
         return values
 
@@ -1501,6 +1796,7 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
         # Hide if outside valid frequency range
         if freq < self._freq_start or freq > self._freq_end:
             self._info_label.hide()
+            self._set_legend_yielded(False)
             return
 
         lines = [f"Time: {time:.3f}s", f"Freq: {freq:.0f} Hz"]
@@ -1511,15 +1807,27 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
 
         if len(lines) > 2:  # Only show if we have acoustic data
             self._info_label.setText("\n".join(lines))
-            # Position in top-right of view
-            view_range = self._plot.viewRange()
-            x_max = view_range[0][1]
-            y_max = view_range[1][1]
-            self._info_label.setPos(x_max, y_max)
-            self._info_label.setAnchor((1, 0))  # Right-top anchor
+            # Top-right of the view — unless the cursor is on the right-hand
+            # side, where the box would cover what's being pointed at: then
+            # top-left, in the legend's place (the legend steps aside).
+            (x_min, x_max), (_, y_max) = self._plot.viewRange()
+            on_right = time > x_min + 0.5 * (x_max - x_min)
+            if on_right:
+                self._info_label.setPos(x_min, y_max)
+                self._info_label.setAnchor((0, 0))  # Left-top anchor
+            else:
+                self._info_label.setPos(x_max, y_max)
+                self._info_label.setAnchor((1, 0))  # Right-top anchor
+            self._set_legend_yielded(on_right)
             self._info_label.show()
         else:
             self._info_label.hide()
+            self._set_legend_yielded(False)
+
+    def _set_legend_yielded(self, yielded: bool):
+        if yielded != self._legend_yielded:
+            self._legend_yielded = yielded
+            self._apply_legend_visibility()
 
     def enterEvent(self, ev):
         """Grab focus when mouse enters for keyboard shortcuts."""
@@ -1529,6 +1837,7 @@ class SpectrogramWidget(pg.GraphicsLayoutWidget):
     def leaveEvent(self, ev):
         """Hide info label when mouse leaves widget."""
         self._info_label.hide()
+        self._set_legend_yielded(False)
         super().leaveEvent(ev)
 
     def resizeEvent(self, ev):

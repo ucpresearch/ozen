@@ -1,0 +1,257 @@
+---
+title: "5. Data Collection"
+subtitle: "Collect acoustic measurements with data points"
+---
+
+## Overview
+
+**Data points** allow you to collect acoustic measurements at specific time and frequency locations on the spectrogram. Each data point automatically captures:
+
+- Time and frequency coordinates
+- Pitch (F0)
+- Formants (F1-F4) and bandwidths (B1-B4)
+- Intensity
+- HNR, CoG, Spectral Tilt, A1-P0
+- Labels from all annotation tiers at that time
+
+This is ideal for building datasets for statistical analysis (vowel measurements, consonant measurements, etc.).
+
+## Why Use Data Points?
+
+**Manual approach** (slow):
+
+1. Place cursor on vowel
+2. Read F1 from values panel
+3. Type F1 into spreadsheet
+4. Read F2 from values panel
+5. Type F2 into spreadsheet
+6. Repeat for 100+ vowels...
+
+**Data points approach** (fast):
+
+1. Double-click on each vowel in the spectrogram
+2. Export all measurements to TSV, or press Ctrl+C to copy to clipboard
+3. Open in R, Python, Excel -- ready for analysis
+
+## Important: Enable Overlays First {#enable-overlays-first}
+
+::: {.callout-warning}
+Overlays must be enabled and features extracted **before** adding data points for measurements to be captured. Points added without overlays will have missing values.
+
+Before adding data points, make sure you have checked the relevant overlay boxes (Pitch, Formants, Intensity, etc.) in the control panel and that the analysis has finished computing.
+:::
+
+## Adding Data Points
+
+::: {.tutorial-steps}
+1. **Enable overlays** you want to measure (Pitch, Formants, Intensity, etc.)
+
+2. **Double-click on the spectrogram** at the point you want to measure
+
+   ![Adding a data point](../screenshots/tutorial-05-add-datapoint.png){.screenshot}
+
+3. An **orange vertical line** appears spanning the frequency range, with a **circle marker** at the frequency where you clicked
+
+4. Repeat for each measurement location
+:::
+
+::: {.callout-tip}
+Double-click on the **spectrogram** area, not on an annotation tier. Double-clicking on an annotation tier adds a boundary instead.
+:::
+
+::: {.callout-tip}
+For vowel formant measurements, double-click in the middle of a vowel's steady state (where F1 and F2 are stable).
+:::
+
+## Visual Appearance
+
+Data points are displayed as:
+
+- **Orange vertical line** spanning the full frequency range
+- **Circle marker** at the exact frequency where you clicked
+- **Hover effect**: the point becomes brighter when your mouse is nearby, making it easy to identify which point you are about to interact with
+
+## Moving Data Points
+
+Adjust a data point's position if you placed it slightly off:
+
+::: {.tutorial-steps}
+1. **Click and drag** a data point to move it
+
+2. Release to finalize the position
+
+3. Measurements update automatically based on the new position
+:::
+
+::: {.callout-tip}
+Use the play button to verify you're measuring the correct location. The best measurement location is usually the acoustic midpoint of a vowel or steady state.
+:::
+
+## Removing Data Points
+
+::: {.tutorial-steps}
+1. **Right-click on a data point** line or marker
+
+2. Select **"Remove"** from the context menu
+
+3. The point is deleted
+:::
+
+## Undo and Redo
+
+Data point operations share the global undo stack with annotation operations. Press **Ctrl+Z** (Windows/Linux) or **Cmd+Z** (Mac) to undo in reverse chronological order, regardless of whether the last operation was a data point action or an annotation change. **Ctrl+Shift+Z** or **Ctrl+Y** (Mac: **Cmd+Shift+Z**) redoes what was undone, in the same order; a new action clears it.
+
+## Quick Copy to Clipboard
+
+Press **Ctrl+C** (Windows/Linux) or **Cmd+C** (Mac) to instantly copy **all** data points as tab-separated values to your clipboard.
+
+Key details:
+
+- Only measurements from **currently visible overlays** are included (the copy respects which overlay checkboxes are enabled)
+- Format: a header row followed by one row per point, sorted by time
+- Ready to paste directly into Excel, R, Google Sheets, or any text editor
+
+No export dialog needed -- just press Ctrl+C and paste.
+
+## Export and Import
+
+**Export** (File > Export Point Information...):
+
+- Saves all data points to a TSV file
+- Columns include: time, frequency, acoustic measurements, annotation tier labels
+- Annotations are looked up at export time, so they reflect your current labels
+- The dialog remembers your last export directory
+
+**Import** (File > Import Point Information...):
+
+- Loads data points from a previously exported TSV file
+- Skips duplicate points (same time and frequency) to avoid double-counting
+
+## Example Workflow: Measuring Vowels
+
+Let's collect formant data for all vowels in a sentence:
+
+::: {.tutorial-steps}
+1. **Load audio** with a sentence (e.g., "see two cats")
+
+2. **Enable Formants overlay** (checkbox in the control panel)
+
+3. **Optionally annotate** vowels with a "phones" tier (see [section 4](04-annotations.html))
+
+4. **Zoom in** on the first vowel ("ee" in "see")
+
+5. **Find the vowel midpoint** (where formants are stable)
+
+6. **Double-click** at the midpoint on the spectrogram
+
+7. An orange data point appears
+
+8. **Repeat** for each vowel:
+   - [i] in "see" (high F2, low F1)
+   - [u] in "two" (low F2, low F1)
+   - [ae] in "cats" (mid F1, mid F2)
+
+9. **Press Ctrl+C** to copy all measurements, or use **File > Export Point Information...** to save as TSV
+:::
+
+![Multiple data points on vowels](../screenshots/tutorial-05-multiple-datapoints.png){.screenshot}
+
+## Data Points and Annotations
+
+Data points automatically capture labels from **all** annotation tiers at that time position.
+
+**Example:**
+
+If you have tiers:
+
+- **phones** tier: interval "ae" from 0.4-0.6s
+- **words** tier: interval "cat" from 0.3-0.7s
+
+And you add a data point at time 0.5s, the exported TSV will include:
+
+```
+time    freq    pitch   f1      f2      phones  words
+0.500   1500    234     698     1852    ae      cat
+```
+
+::: {.callout-tip}
+Annotate your audio first ([section 4](04-annotations.html)), then add data points. This way, each data point inherits contextual labels automatically.
+:::
+
+## Use Cases
+
+**Vowel formant analysis:**
+
+- Add data points at the midpoint of each vowel
+- Export TSV with F1, F2, F3, vowel label
+- Plot vowel space in R (F1 vs F2)
+
+**VOT (Voice Onset Time) measurement:**
+
+- Add data points at burst and voicing onset for stops
+- Export TSV with times
+- Calculate VOT = voicing_time - burst_time
+
+**Consonant acoustics:**
+
+- Add data points at fricative midpoints
+- Export CoG, spectral tilt
+- Compare sibilants [s] vs [sh]
+
+## Practice Exercises
+
+1. **Collect formants for 3 different vowels**
+   - Enable the Formants overlay first
+   - Add one data point per vowel
+   - Press Ctrl+C and paste into a spreadsheet to see F1 and F2
+   - Note which vowel has highest F2
+
+2. **Annotate + measure**
+   - Create a "vowels" tier
+   - Annotate 3 vowels (e.g., "a", "i", "u")
+   - Add data points in the middle of each
+   - Export and verify that tier labels appear in the output
+
+3. **Practice moving points**
+   - Add a data point slightly off target
+   - Drag it to the correct position
+   - Re-copy (Ctrl+C) and observe how values change
+
+4. **Practice undo**
+   - Add 3 data points
+   - Undo them all (Ctrl+Z three times)
+   - Redo them (Ctrl+Shift+Z three times)
+
+::: {.callout-try}
+**Challenge:** Record yourself saying 5 vowels: [i], [e], [a], [o], [u]. Add data points at the midpoint of each. Export to TSV and plot F1 vs F2 in Excel or R.
+:::
+
+## Troubleshooting
+
+**Double-click adds boundary instead of data point:**
+
+- Ensure you are clicking on the **spectrogram**, not on an annotation tier
+- Annotation tiers are below the spectrogram; click in the colored frequency display area above them
+
+**Data point values show missing measurements:**
+
+- Enable the relevant overlays (Pitch, Formants, etc.) **before** adding data points
+- Ensure the analysis backend is loaded (check the Backend dropdown in the control panel)
+- Wait for analysis to finish computing (may take 1-2 seconds after loading or zooming)
+
+**Data point values seem wrong:**
+
+- Check that you clicked at the correct time and frequency
+- Verify the acoustic overlays show reasonable values at that location
+- For formants, ensure you are clicking in a voiced region (vowel), not a voiceless consonant
+
+## What's Next?
+
+Now that you've collected data points and created annotations, let's learn how to export everything for further analysis.
+
+**Next:** [6. Exporting](06-exporting.html)
+
+---
+
+**Navigation:**
+[Previous: Annotations](04-annotations.html) | [Tutorial Overview](index.html) | [Next: Exporting](06-exporting.html)

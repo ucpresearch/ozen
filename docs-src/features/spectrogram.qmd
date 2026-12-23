@@ -1,0 +1,223 @@
+---
+title: "Spectrogram"
+subtitle: "High-resolution spectrogram visualization"
+---
+
+## Overview
+
+The spectrogram displays frequency content over time, computed using scipy with a Gaussian window for high resolution. The display is rendered via pyqtgraph within a `GraphicsLayoutWidget`, with background thread computation to keep the UI responsive.
+
+![Spectrogram with formant overlays](../screenshots/tutorial-03-formant-overlay.png)
+
+## Key Features
+
+- **scipy with Gaussian window** -- High-resolution spectrogram computation matching Praat-like output
+- **Background thread computation** -- `SpectrogramComputeThread` (QThread) keeps the GUI responsive during computation
+- **Debounced recomputation** -- 200ms debounce prevents excessive recomputation during zoom and pan
+- **Configurable frequency range** -- Choose 5 kHz, 7.5 kHz, or 10 kHz maximum
+- **Long audio support** -- On-demand computation for files over 60 seconds
+
+## How It Works
+
+### Initial Computation
+
+When audio is loaded, Ozen:
+
+1. **Computes the spectrogram** in a background thread using `scipy.signal.spectrogram()` with a Gaussian window (`scipy.signal.windows.gaussian`)
+2. **Applies a colormap** (grayscale by default) and normalizes the dB values
+3. **Displays via pyqtgraph** `ImageItem` on a `GraphicsLayoutWidget` plot
+4. **Shows a status bar message** ("Computing spectrogram...") during computation
+
+### Background Thread Architecture
+
+Spectrogram computation runs in `SpectrogramComputeThread`, a `QThread` subclass in `main_window.py`. This keeps the main event loop free for user interaction. When computation finishes, the thread emits a signal and the result is displayed on the `ImageItem`.
+
+::: {.callout-note}
+## Why GraphicsLayoutWidget?
+
+Ozen uses `pg.GraphicsLayoutWidget` rather than `pg.PlotWidget`. On macOS, `PlotWidget` causes audio noise and static during cursor animation. This is a known issue related to event loop contention with CoreAudio during pyqtgraph repaints.
+:::
+
+### Debounced Recomputation
+
+When the user zooms or pans, the spectrogram may need to be recomputed (especially for long files where only the visible region is computed). Recomputation is debounced with a 200ms timer to avoid redundant work during rapid navigation. If a computation is already in progress when a new one is requested, the new request is queued and starts after the current one finishes.
+
+## Settings
+
+All spectrogram settings are available in the control panel on the right side of the main window.
+
+### Bandwidth
+
+Switch between narrowband and wideband analysis:
+
+| Mode | Window Length | Best For |
+|------|-------------|----------|
+| **Narrowband** (default) | 25 ms | Frequency resolution, showing individual harmonics |
+| **Wideband** | 5 ms | Time resolution, showing rapid temporal changes |
+
+::: {.callout-tip}
+## Choosing Bandwidth
+
+Use **Narrowband** for most speech analysis -- it reveals harmonic structure and makes formant frequencies easier to read. Switch to **Wideband** when you need precise timing of events like stop bursts or glottal pulses.
+:::
+
+### Colormap
+
+Three colormap options:
+
+- **grayscale** (default) -- Matches Praat's default appearance. Black = high energy, white = low energy.
+- **viridis** -- Perceptually uniform, good for publications
+- **inferno** -- High contrast, useful for distinguishing subtle energy differences
+
+### Max Frequency
+
+Control the frequency range displayed:
+
+| Option | Use Case |
+|--------|----------|
+| **5000 Hz** (default) | Sufficient for most speech analysis (captures F1--F4) |
+| **7500 Hz** | Children's voices, high-pitched vowels |
+| **10000 Hz** | Fricative consonants (/s/, /sh/, /f/), broadband noise |
+
+### Dynamic Range
+
+The dynamic range (default 70 dB) controls the contrast of the spectrogram. The range is measured from the peak energy in the signal. This is configurable in `config.yaml` under the `spectrogram` key.
+
+## Configuration
+
+Spectrogram settings can be configured in your `ozen.yaml` config file:
+
+```yaml
+spectrogram:
+  default_colormap: 'grayscale'      # grayscale, viridis, inferno
+  default_bandwidth: 'Narrowband'    # Narrowband or Wideband
+  narrowband_window: 0.025           # 25ms window
+  wideband_window: 0.005             # 5ms window
+  dynamic_range: 70.0                # dB range for display
+  default_max_frequency: 5000        # Default max frequency (Hz)
+  max_frequency_options: [5000, 7500, 10000]
+```
+
+The threshold for on-demand vs. full-file computation is set under the `analysis` key:
+
+```yaml
+analysis:
+  spectrogram_max_view_duration: 60.0  # seconds
+```
+
+## Long Audio Handling
+
+For recordings longer than 60 seconds, the spectrogram is computed on-demand for the visible region only:
+
+1. **On load**: The waveform displays immediately. The spectrogram shows a placeholder message.
+2. **When zoomed** to a visible window of 60 seconds or less, the spectrogram is computed for that region in a background thread.
+3. **On pan/zoom**: Recomputation is debounced (200ms delay) to prevent excessive work during navigation.
+
+The 60-second threshold is configurable via `analysis.spectrogram_max_view_duration` in your config file.
+
+::: {.callout-tip}
+## Working with Long Files
+
+1. Load your recording -- the waveform appears immediately
+2. Use the waveform to navigate to regions of interest
+3. Zoom in until the visible window is under 60 seconds
+4. The spectrogram computes automatically and the status bar shows progress
+:::
+
+## Overlays
+
+The spectrogram supports multiple acoustic overlay tracks displayed simultaneously. These are toggled via checkboxes in the control panel:
+
+- **Pitch track** (blue) -- Log-scale display with right Y-axis
+- **Formants** F1--F4 (red to pink) -- Color fades to pink with higher bandwidth
+- **Intensity** (yellow) -- Scaled to frequency range
+- **Center of Gravity** (green) -- Spectral centroid
+- **HNR** (purple) -- Harmonics-to-noise ratio
+- **Spectral tilt** (orange) -- Low vs. high frequency energy balance
+- **A1-P0 nasal ratio** (cyan) -- Requires voicing
+- **Nasal murmur ratio** (brown) -- Low-frequency energy ratio
+
+See [Acoustic Overlays](acoustic-overlays.html) for details.
+
+## Interaction
+
+### Navigation
+
+- **Scroll wheel** -- Zoom in/out centered on cursor position
+- **Horizontal scroll** -- Pan left/right through time
+- **Up/Down arrows** -- Zoom in/out
+- **Left/Right arrows** -- Pan left/right
+- **Click** -- Place cursor at time position
+- **Click + drag** -- Select time region for playback
+- **Double-click** -- Add a data collection point
+
+### Visual Indicators
+
+- **Red vertical line** -- Current cursor position
+- **Blue shaded region** -- Selected time region
+- **Orange vertical lines with circle markers** -- Data collection points
+- **Colored dots/lines** -- Acoustic overlay tracks (pitch, formants, etc.)
+- **Green triangle** -- Play button (appears at lower left of selection)
+
+## Technical Details
+
+### Computation Pipeline
+
+The spectrogram is computed in `ozen/analysis/acoustic.py` via the `compute_spectrogram()` function:
+
+1. Load audio samples for the requested time range (using `soundfile` for efficient partial reads)
+2. Apply pre-emphasis filter (default coefficient 0.97)
+3. Create a Gaussian window with `scipy.signal.windows.gaussian()` (standard deviation = window_size / 6)
+4. Compute the STFT using `scipy.signal.spectrogram()` with the Gaussian window
+5. Convert power values to dB scale
+6. Clip to the configured dynamic range below peak power
+
+The computation runs in `SpectrogramComputeThread` and the result (time array, frequency array, dB matrix) is passed to the `SpectrogramWidget` for display.
+
+### Colormap Mapping
+
+Grayscale mapping follows Praat conventions:
+
+- **Black** (0): High energy
+- **White** (255): Low energy
+- Linear scaling between `max_power - dynamic_range` and `max_power`
+
+### Display Rendering
+
+The spectrogram is displayed using pyqtgraph's `ImageItem`:
+
+1. The dB matrix from `compute_spectrogram()` is normalized to 0--255
+2. The normalized matrix is set on a `pg.ImageItem` via `setImage()`
+3. The `ImageItem` is positioned and scaled to match the time and frequency axes
+4. Overlays (pitch, formants, etc.) are drawn as separate plot items on top
+
+## Troubleshooting
+
+### Spectrogram Not Appearing
+
+**Problem**: No spectrogram visible after loading a file.
+
+**Solution**: For files longer than 60 seconds, the spectrogram only computes when the visible window is 60 seconds or less. Zoom in to trigger computation. Check the status bar for "Computing spectrogram..." messages.
+
+### Audio Noise on macOS
+
+**Problem**: Static or crackling during playback when the cursor is animating.
+
+**Solution**: This is caused by pyqtgraph repaint contention with CoreAudio. Ozen mitigates this by using `GraphicsLayoutWidget` (not `PlotWidget`) and keeping waveform line width at 1. If noise returns, check that no code has switched to `PlotWidget`.
+
+### Slow Computation
+
+**Problem**: Status bar shows "Computing spectrogram..." for a long time.
+
+**Solution**:
+
+- Reduce max frequency (10 kHz to 5 kHz reduces computation by roughly half)
+- Switch from Narrowband to Wideband (shorter window = fewer frequency bins)
+- For very long files, zoom in to a smaller region
+
+## See Also
+
+- [Acoustic Overlays](acoustic-overlays.html) -- Pitch, formants, intensity visualization
+- [Waveform](waveform.html) -- Amplitude-domain display
+- [Configuration](../reference/configuration.html) -- Customizing spectrogram settings
+- [Backends](../reference/backends.html) -- praatfan backend options

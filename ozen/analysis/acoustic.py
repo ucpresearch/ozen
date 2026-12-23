@@ -32,7 +32,7 @@ Backend Selection:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -42,6 +42,8 @@ from scipy import signal
 import soundfile as sf
 
 from ..config import config
+from ..plugins import BANDWIDTHS, FORMANTS, get_method, prepare_methods
+
 
 
 # Backend initialization flag
@@ -167,6 +169,57 @@ def switch_backend(backend: str) -> bool:
     return False
 
 
+def estimate_speaker_params(
+    audio_path: str | Path,
+    pitch_floor: float = 75.0,
+    pitch_ceiling: float = 600.0,
+) -> dict:
+    """Estimate speaker-specific parameters from an audio file.
+
+    - ``pitch_floor`` / ``pitch_ceiling``: 0.75 × 5th and 1.5 × 95th
+      percentile F0 (rounded to 5 Hz), from praatfan — used for Ozen's own
+      pitch / intensity extraction.
+    - ``prepared``: what each plugin formant method learned from the whole
+      file (``FormantMethod.prepare``), by method id.
+
+    Returns:
+        Dict with those keys; values are ``None`` where estimation failed
+        (e.g. no voiced frames).
+    """
+    _ensure_backend()
+
+    audio_path = Path(audio_path)
+    data, sr = sf.read(str(audio_path), dtype='float64')
+    if data.ndim > 1:
+        data = np.mean(data, axis=1)
+
+    sound = PraatfanSound(data, sampling_frequency=sr)
+
+    pitch = sound.to_pitch(
+        time_step=0.01,
+        pitch_floor=pitch_floor,
+        pitch_ceiling=pitch_ceiling,
+    )
+    f0_vals = np.array(pitch.values(), dtype=float)
+    voiced_f0 = f0_vals[(f0_vals > 0) & np.isfinite(f0_vals)]
+
+    est_floor = None
+    est_ceiling = None
+    if len(voiced_f0) > 5:
+        p5 = float(np.percentile(voiced_f0, 5))
+        p95 = float(np.percentile(voiced_f0, 95))
+        est_floor = round(p5 * 0.75 / 5) * 5    # round to nearest 5 Hz
+        est_ceiling = round(p95 * 1.5 / 5) * 5
+        est_floor = max(est_floor, 30)
+        est_ceiling = min(est_ceiling, 800)
+
+    return {
+        'pitch_floor': est_floor,
+        'pitch_ceiling': est_ceiling,
+        'prepared': prepare_methods(str(audio_path)),
+    }
+
+
 @dataclass
 class AcousticFeatures:
     """
@@ -190,6 +243,8 @@ class AcousticFeatures:
         nasal_murmur_ratio: Ratio of low-freq (0-500Hz) to total energy
         spectral_tilt: Low vs high frequency balance in dB
         nasal_ratio: A1-P0 nasal ratio in dB (requires voicing)
+        extra: further per-frame fields from a plugin's formant method, on
+            the same time axis; empty under Burg.
     """
 
     times: np.ndarray
@@ -205,6 +260,7 @@ class AcousticFeatures:
     nasal_murmur_ratio: np.ndarray
     spectral_tilt: np.ndarray
     nasal_ratio: np.ndarray
+    extra: dict[str, np.ndarray] = field(default_factory=dict)
 
 
 def extract_features(
@@ -215,7 +271,9 @@ def extract_features(
     max_formant: float = 5500.0,
     start_time: Optional[float] = None,
     end_time: Optional[float] = None,
-    progress_callback: Optional[callable] = None
+    progress_callback: Optional[callable] = None,
+    formant_method: str = 'burg',
+    method_settings: dict | None = None,
 ) -> AcousticFeatures:
     """
     Extract acoustic features from an audio file.
@@ -225,10 +283,13 @@ def extract_features(
         time_step: Analysis time step in seconds
         pitch_floor: Minimum F0 for pitch analysis
         pitch_ceiling: Maximum F0 for pitch analysis
-        max_formant: Maximum formant frequency (Hz)
+        max_formant: Maximum formant frequency (Hz) — used for 'burg' method
         start_time: Start time for analysis (None = beginning)
         end_time: End time for analysis (None = end)
         progress_callback: Optional callback(progress: float) for progress updates
+        formant_method: 'burg' (single-ceiling LPC) or the id of a plugin's
+            formant method (:mod:`ozen.plugins`)
+        method_settings: That method's settings (``FormantMethod.settings``).
 
     Returns:
         AcousticFeatures with all extracted measurements
@@ -268,13 +329,15 @@ def extract_features(
         minimum_pitch=pitch_floor,
         time_step=0.01
     )
-    formants = snd.to_formant_burg(
-        time_step=0.005,
-        max_number_of_formants=5,
-        maximum_formant=max_formant,
-        window_length=0.025,
-        pre_emphasis_from=50.0
-    )
+    plugin_method = None if formant_method == 'burg' else get_method(formant_method)
+    if plugin_method is None:
+        formants = snd.to_formant_burg(
+            time_step=0.005,
+            max_number_of_formants=5,
+            maximum_formant=max_formant,
+            window_length=0.025,
+            pre_emphasis_from=50.0
+        )
     harmonicity = snd.to_harmonicity_ac(
         time_step=0.01,
         minimum_pitch=pitch_floor,
@@ -346,25 +409,37 @@ def extract_features(
     hnr_values = np.where(hnr_values <= -200, np.nan, hnr_values)
     hnr_vals = np.interp(times, hnr_times, hnr_values, left=np.nan, right=np.nan)
 
-    # Formants and bandwidths - extract each formant, then interpolate
-    formant_times = formants.xs()
+    # Formants and bandwidths
+    extra = {}
+    if plugin_method is not None:
+        values, extra = plugin_method.track(
+            str(audio_path), times + start_time, (start_time, end_time),
+            method_settings or {},
+        )
+        (f1_vals, f2_vals, f3_vals, f4_vals,
+         bw1_vals, bw2_vals, bw3_vals, bw4_vals) = (
+            np.asarray(values.get(k, np.full(n_frames, np.nan)), dtype=float)
+            for k in FORMANTS + BANDWIDTHS)
+    else:
+        # Standard single-ceiling Burg extraction
+        formant_times = formants.xs()
 
-    # Interpolate each formant to our time grid (formant_values takes 1-indexed formant number)
-    f1_vals = np.interp(times, formant_times, formants.formant_values(1), left=np.nan, right=np.nan)
-    f2_vals = np.interp(times, formant_times, formants.formant_values(2), left=np.nan, right=np.nan)
-    f3_vals = np.interp(times, formant_times, formants.formant_values(3), left=np.nan, right=np.nan)
-    f4_vals = np.interp(times, formant_times, formants.formant_values(4), left=np.nan, right=np.nan)
+        # Interpolate each formant to our time grid (formant_values takes 1-indexed formant number)
+        f1_vals = np.interp(times, formant_times, formants.formant_values(1), left=np.nan, right=np.nan)
+        f2_vals = np.interp(times, formant_times, formants.formant_values(2), left=np.nan, right=np.nan)
+        f3_vals = np.interp(times, formant_times, formants.formant_values(3), left=np.nan, right=np.nan)
+        f4_vals = np.interp(times, formant_times, formants.formant_values(4), left=np.nan, right=np.nan)
 
-    bw1_vals = np.interp(times, formant_times, formants.bandwidth_values(1), left=np.nan, right=np.nan)
-    bw2_vals = np.interp(times, formant_times, formants.bandwidth_values(2), left=np.nan, right=np.nan)
-    bw3_vals = np.interp(times, formant_times, formants.bandwidth_values(3), left=np.nan, right=np.nan)
-    bw4_vals = np.interp(times, formant_times, formants.bandwidth_values(4), left=np.nan, right=np.nan)
+        bw1_vals = np.interp(times, formant_times, formants.bandwidth_values(1), left=np.nan, right=np.nan)
+        bw2_vals = np.interp(times, formant_times, formants.bandwidth_values(2), left=np.nan, right=np.nan)
+        bw3_vals = np.interp(times, formant_times, formants.bandwidth_values(3), left=np.nan, right=np.nan)
+        bw4_vals = np.interp(times, formant_times, formants.bandwidth_values(4), left=np.nan, right=np.nan)
 
-    # Replace 0 values with NaN (0 means undefined for formants)
-    f1_vals = np.where(f1_vals == 0, np.nan, f1_vals)
-    f2_vals = np.where(f2_vals == 0, np.nan, f2_vals)
-    f3_vals = np.where(f3_vals == 0, np.nan, f3_vals)
-    f4_vals = np.where(f4_vals == 0, np.nan, f4_vals)
+        # Replace 0 values with NaN (0 means undefined for formants)
+        f1_vals = np.where(f1_vals == 0, np.nan, f1_vals)
+        f2_vals = np.where(f2_vals == 0, np.nan, f2_vals)
+        f3_vals = np.where(f3_vals == 0, np.nan, f3_vals)
+        f4_vals = np.where(f4_vals == 0, np.nan, f4_vals)
 
     # === Spectral features using per-frame spectrum computation ===
     # Use per-frame FFT (extract window → spectrum → query) instead of batch
@@ -414,24 +489,24 @@ def extract_features(
     if progress_callback:
         progress_callback(1.0)
 
-    # Post-process formants: filter by bandwidth and frequency range
-    # Use more lenient bandwidth thresholds (Praat-like)
-    # Post-process formants using filter thresholds from config
-    filters = config['formant_filters']
-    f1_vals, bw1_vals = _filter_formant(f1_vals, bw1_vals, **filters['F1'])
-    f2_vals, bw2_vals = _filter_formant(f2_vals, bw2_vals, **filters['F2'])
-    f3_vals, bw3_vals = _filter_formant(f3_vals, bw3_vals, **filters['F3'])
-    f4_vals, bw4_vals = _filter_formant(f4_vals, bw4_vals, **filters['F4'])
+    # Post-process formants (Burg only: a plugin's method does its own)
+    if plugin_method is None:
+        # Filter by bandwidth and frequency range
+        filters = config['formant_filters']
+        f1_vals, bw1_vals = _filter_formant(f1_vals, bw1_vals, **filters['F1'])
+        f2_vals, bw2_vals = _filter_formant(f2_vals, bw2_vals, **filters['F2'])
+        f3_vals, bw3_vals = _filter_formant(f3_vals, bw3_vals, **filters['F3'])
+        f4_vals, bw4_vals = _filter_formant(f4_vals, bw4_vals, **filters['F4'])
 
-    # Apply median filtering to smooth outliers (window of 5 for better smoothing)
-    f1_vals = _median_filter(f1_vals, window=5)
-    f2_vals = _median_filter(f2_vals, window=5)
-    f3_vals = _median_filter(f3_vals, window=5)
+        # Apply median filtering to smooth outliers (window of 5 for better smoothing)
+        f1_vals = _median_filter(f1_vals, window=5)
+        f2_vals = _median_filter(f2_vals, window=5)
+        f3_vals = _median_filter(f3_vals, window=5)
 
-    # Interpolate small gaps (up to 3 frames) for continuity
-    f1_vals = _interpolate_gaps(f1_vals, max_gap=3)
-    f2_vals = _interpolate_gaps(f2_vals, max_gap=3)
-    f3_vals = _interpolate_gaps(f3_vals, max_gap=3)
+        # Interpolate small gaps (up to 3 frames) for continuity
+        f1_vals = _interpolate_gaps(f1_vals, max_gap=3)
+        f2_vals = _interpolate_gaps(f2_vals, max_gap=3)
+        f3_vals = _interpolate_gaps(f3_vals, max_gap=3)
 
     # Adjust times to absolute values if we extracted a subset
     times = times + start_time
@@ -449,7 +524,8 @@ def extract_features(
         kurtosis=kurt_vals,
         nasal_murmur_ratio=nasal_vals,
         spectral_tilt=tilt_vals,
-        nasal_ratio=a1p0_vals
+        nasal_ratio=a1p0_vals,
+        extra=extra,
     )
 
 

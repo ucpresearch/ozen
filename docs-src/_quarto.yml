@@ -1,0 +1,107 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Ozen"
+  site-url: "https://ucpresearch.github.io/ozen"
+  repo-url: "https://github.com/ucpresearch/ozen"
+  repo-actions: [edit, issue]
+
+  page-navigation: true
+  back-to-top-navigation: true
+  bread-crumbs: true
+
+  navbar:
+    background: primary
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "Getting Started"
+        href: getting-started.qmd
+      - text: "Tutorial"
+        href: tutorial/index.qmd
+      - text: "Features"
+        menu:
+          - text: "Overview"
+            href: features/overview.qmd
+          - text: "Spectrogram"
+            href: features/spectrogram.qmd
+          - text: "Waveform"
+            href: features/waveform.qmd
+          - text: "Annotations"
+            href: features/annotations.qmd
+          - text: "Acoustic Overlays"
+            href: features/acoustic-overlays.qmd
+          - text: "Data Points"
+            href: features/data-points.qmd
+          - text: "Audio Playback"
+            href: features/audio-playback.qmd
+      - text: "Reference"
+        menu:
+          - text: "Keyboard Shortcuts"
+            href: reference/keyboard-shortcuts.qmd
+          - text: "Configuration"
+            href: reference/configuration.qmd
+    right:
+      - icon: github
+        href: "https://github.com/ucpresearch/ozen"
+        aria-label: "GitHub repository"
+
+  sidebar:
+    - title: "Tutorial"
+      style: "docked"
+      background: light
+      contents:
+        - section: "Complete Workflow"
+          contents:
+            - tutorial/index.qmd
+            - tutorial/01-loading-audio.qmd
+            - tutorial/02-exploring-audio.qmd
+            - tutorial/03-acoustic-analysis.qmd
+            - tutorial/04-annotations.qmd
+            - tutorial/05-data-collection.qmd
+            - tutorial/06-exporting.qmd
+
+    - title: "Features"
+      contents:
+        - features/overview.qmd
+        - features/spectrogram.qmd
+        - features/waveform.qmd
+        - features/annotations.qmd
+        - features/acoustic-overlays.qmd
+        - features/data-points.qmd
+        - features/audio-playback.qmd
+
+    - title: "Reference"
+      contents:
+        - reference/keyboard-shortcuts.qmd
+        - reference/configuration.qmd
+
+  page-footer:
+    left: |
+      Built with [Quarto](https://quarto.org/)
+    right: |
+      [GitHub](https://github.com/ucpresearch/ozen) |
+      [Issues](https://github.com/ucpresearch/ozen/issues)
+
+format:
+  html:
+    theme:
+      - cosmo
+      - assets/styles.css
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    code-copy: true
+    code-fold: false
+    code-block-bg: true
+    code-block-border-left: "#31BAE9"
+    link-external-newwindow: true
+    link-external-icon: true
+    smooth-scroll: true
+    anchor-sections: true
+    fig-responsive: true
+
+    mainfont: '"Noto Sans", "DejaVu Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+    monofont: '"DejaVu Sans Mono", FreeMono, Cousine, "Liberation Mono", "SFMono-Regular", Consolas, Menlo, "Courier New", monospace'

@@ -59,7 +59,13 @@ The MainWindow connects these signals between widgets so changes propagate autom
 ### Analysis
 | File | Purpose |
 |------|---------|
-| `ozen/analysis/acoustic.py` | Parselmouth wrapper for pitch, formants, intensity, HNR, spectral moments |
+| `ozen/analysis/acoustic.py` | Acoustic feature extraction via praatfan (pitch, formants, intensity, HNR, spectral moments). |
+
+### Plugins
+| File | Purpose |
+|------|---------|
+| `ozen/plugins.py` | Interface for formant methods, overlays, settings and menu items from other packages |
+| `ozen/ui/plugin_host.py` | What a plugin's dialogs and menu items get from the main window |
 
 ### Visualization
 | File | Purpose |
@@ -199,13 +205,41 @@ self._annotation_editor.refresh()
 
 ### Adding an Overlay Track
 
-1. Add color/width settings to `DEFAULTS` in `config.py`
-2. In `spectrogram.py`:
-   - Add a plot item in `_setup_overlays()`
-   - Add visibility tracking in `_track_visibility`
-   - Add checkbox in main_window.py control panel
-   - Update the track in `_update_overlays()`
-3. If the feature needs new analysis, add it to `acoustic.py` and `AcousticFeatures`
+1. If the measure is new, compute it in `acoustic.py` and add it to `AcousticFeatures`
+2. Add an entry to `ozen/visualization/overlays.json`; its `about` text explains the
+   fields. The checkbox, drawing, hover values and export columns follow from the entry.
+
+### Writing a Plugin
+
+A plugin is a separate Python package that adds formant methods (the Method menu),
+overlays, config sections or File-menu items. It names a function in the entry-point
+group `ozen.plugins`:
+
+```toml
+[project.entry-points."ozen.plugins"]
+my_method = "my_package:register"
+```
+
+```python
+from ozen.plugins import FormantMethod
+
+class MyMethod(FormantMethod):
+    id = 'my_method'
+    label = 'My method'
+
+    def track(self, audio_path, times, region, settings):
+        """F1-F4 / B1-B4 sampled at `times`, and any extra fields."""
+        return {'F1': f1, 'F2': f2}, {'my_error': error}
+
+def register(ozen):
+    ozen.add_formant_method(MyMethod())
+```
+
+`ozen/plugins.py` documents the interface, and `tests/fake_method.py` is a small complete
+example. For development, `OZEN_PLUGINS=my_package:register ozen` loads a plugin that
+isn't installed, and `OZEN_INSTALLED_PLUGINS=0 ozen` starts without the installed ones.
+Analysis runs in worker processes, so settings and results must be
+picklable. A plugin that fails to load is reported on the terminal and left out.
 
 ### Adding a Config Option
 

@@ -13,7 +13,8 @@ annotation tiers (similar to Praat's TextGrid editor). It consists of:
 Features:
     - Visual display of interval tiers with labels and durations
     - Click to select intervals, double-click to add boundaries
-    - Drag boundaries to move them
+    - Drag boundaries to move them (with "Move linked boundaries", the
+      boundaries of the other tiers at the same time move along)
     - Inline text editing for interval labels
     - Play buttons for individual intervals
     - Keyboard shortcuts (Enter to add boundary, Delete to remove)
@@ -32,10 +33,13 @@ from __future__ import annotations
 import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import pyqtSignal, Qt, QRectF, QPointF, QLineF, QEvent
-from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPolygonF
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLineEdit, QMenu
+from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPolygonF, QTransform
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLineEdit, QMenu, QToolTip
 
 from .tier import Tier, Interval, AnnotationSet
+from ..config import config
+from ..review import boundaries as rb
+from ..mzd.edit import Move, is_fixed_boundary, structural_links
 
 
 class TierItem(pg.GraphicsObject):
@@ -66,7 +70,12 @@ class TierItem(pg.GraphicsObject):
         self.tier = tier
         self._y_pos = y_pos
         self._height = height
-        self._selected_interval: int | None = None
+        # ``_selected_range`` is the source of truth — ``(first, last)``
+        # interval indices, inclusive.  Single selection is represented
+        # as ``(idx, idx)``.  ``_selected_interval`` is kept as a derived
+        # convenience for callers that only care about single selection
+        # (returns the first index, or None for no selection).
+        self._selected_range: tuple[int, int] | None = None
         self._hovered_boundary: int | None = None
         self._hovered_play_button: int | None = None  # interval index of hovered play button
 
@@ -98,6 +107,8 @@ class TierItem(pg.GraphicsObject):
         if self.tier is None:
             return
 
+        import bisect
+
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         # Get the view's visible range
@@ -112,87 +123,182 @@ class TierItem(pg.GraphicsObject):
         rect = QRectF(x_min, self._y_pos, x_max - x_min, self._height)
         painter.fillRect(rect, self._bg_color)
 
-        # Draw intervals
-        intervals = self.tier.get_intervals()
-        font = QFont("Arial", 9)
-        painter.setFont(font)
+        # Draw selected interval(s) highlight.  The range is inclusive
+        # so a single-interval selection is ``(idx, idx)``.  Play button
+        # only renders on the first interval of the range and plays
+        # the whole span when clicked.
+        if self._selected_range is not None:
+            all_times = self.tier.get_all_times()
+            first, last = self._selected_range
+            n_intervals = len(all_times) - 1
+            first = max(0, min(n_intervals - 1, first))
+            last = max(first, min(n_intervals - 1, last))
 
-        for i, interval in enumerate(intervals):
-            # Skip intervals outside view
-            if interval.end < x_min or interval.start > x_max:
-                continue
-
-            # Interval rectangle
-            int_rect = QRectF(
-                interval.start,
-                self._y_pos,
-                interval.end - interval.start,
-                self._height
-            )
-
-            # Draw selection highlight
-            if i == self._selected_interval:
+            range_start = all_times[first]
+            range_end = all_times[last + 1]
+            if range_end > x_min and range_start < x_max:
+                int_rect = QRectF(range_start, self._y_pos,
+                                  range_end - range_start, self._height)
                 painter.fillRect(int_rect, self._selected_color)
 
-                # Draw play button (triangle) only for selected interval
-                # Button width adapts to zoom level (1% of visible range, min 0.005s, max 0.025s)
+                # Play button on the first interval — plays the
+                # entire range via interval_play_requested(start, end).
+                iv_start = range_start
+                iv_end = all_times[first + 1]
                 view_width = x_max - x_min
                 btn_width = max(0.005, min(0.025, view_width * 0.01))
                 btn_height = self._height * self.PLAY_BUTTON_HEIGHT
                 btn_margin_y = btn_height * 0.2
                 btn_margin_x = btn_width * 0.8
-                btn_left = interval.start + btn_margin_x
+                btn_left = iv_start + btn_margin_x
                 btn_bottom = self._y_pos + btn_margin_y
                 btn_top = btn_bottom + btn_height
 
-                # Only draw if interval is wide enough (at least 2x button width)
-                if interval.end - interval.start > btn_width * 2:
-                    # Create triangle pointing right
+                if iv_end - iv_start > btn_width * 2:
                     triangle = QPolygonF([
                         QPointF(btn_left, btn_top),
                         QPointF(btn_left, btn_bottom),
                         QPointF(btn_left + btn_width, btn_bottom + btn_height / 2),
                     ])
-
-                    # Use hover color if hovered
-                    if i == self._hovered_play_button:
+                    if first == self._hovered_play_button:
                         painter.setBrush(self._play_button_hover_color)
                     else:
                         painter.setBrush(self._play_button_color)
-                    # Draw with border for visibility
                     painter.setPen(pg.mkPen(color=self._play_button_border_color, width=1))
                     painter.drawPolygon(triangle)
 
-            # Text is drawn using separate TextItems (see update_text_items)
-
-        # Reset brush before drawing other elements
+        # Draw boundaries using binary search to find only visible ones
         painter.setBrush(Qt.BrushStyle.NoBrush)
+        boundaries = self.tier._boundaries  # Direct access avoids .copy()
+        first_b = bisect.bisect_left(boundaries, x_min)
+        last_b = bisect.bisect_right(boundaries, x_max)
 
-        # Draw boundaries
-        painter.setPen(pg.mkPen(color=self._boundary_color, width=2))
-        for i, boundary in enumerate(self.tier.boundaries):
-            if x_min <= boundary <= x_max:
-                # Highlight hovered boundary
-                if i == self._hovered_boundary:
-                    painter.setPen(pg.mkPen(color=(255, 100, 0), width=3))
-                else:
-                    painter.setPen(pg.mkPen(color=self._boundary_color, width=2))
-
-                painter.drawLine(
-                    QPointF(boundary, self._y_pos),
-                    QPointF(boundary, self._y_pos + self._height)
-                )
+        doc_tier = self.tier.mzd
+        for i in range(first_b, last_b):
+            boundary = boundaries[i]
+            if doc_tier is not None and is_fixed_boundary(doc_tier, i + 1):
+                # .mzd: an utterance's or word's edge shown on a lower tier (not movable here)
+                painter.setPen(pg.mkPen(color=(120, 120, 120), width=1, style=Qt.PenStyle.DashLine))
+            elif i == self._hovered_boundary:
+                painter.setPen(pg.mkPen(color=(255, 100, 0), width=3))
+            else:
+                painter.setPen(pg.mkPen(color=self._boundary_color, width=2))
+            painter.drawLine(
+                QPointF(boundary, self._y_pos),
+                QPointF(boundary, self._y_pos + self._height)
+            )
 
         # Draw tier border
         painter.setPen(pg.mkPen(color=self._border_color, width=1))
         painter.drawRect(rect)
 
-        # Tier name is drawn using TextItem (see update_text_items)
+        # .mzd phones tier: deleted phones, where they would be
+        if doc_tier is not None and getattr(doc_tier, 'marks', None):
+            self._paint_marks(painter, x_min, x_max)
+
+        # Tier name and interval labels are drawn using TextItems (see update_text_items)
+
+    # ── .mzd: deleted phones drawn as small marks at the top of the tier ──
+
+    MARK_FONT = QFont("Arial", 8)
+
+    def mark_boxes(self, tr: QTransform, x_min: float | None = None,
+                   x_max: float | None = None) -> list[tuple]:
+        """The deleted-phone marks of a .mzd phones tier and their boxes in
+        device pixels (``tr``: this item's coordinates to the device's):
+        [(Mark, QRectF)].  A plain mark is centred on its time; a fused one
+        sits beside the realiser's edge, on the slot's side, touching it."""
+        doc_tier = self.tier.mzd if self.tier is not None else None
+        marks = getattr(doc_tier, 'marks', None) or []
+        if not marks:
+            return []
+        fm = QFontMetricsF(self.MARK_FONT)
+        h = fm.height() + 2
+        out = []
+        for m in marks:
+            if x_min is not None and not (x_min <= m.time <= x_max):
+                continue
+            top = tr.map(QPointF(m.time, self._y_pos + self._height))
+            bottom = tr.map(QPointF(m.time, self._y_pos))
+            y = min(top.y(), bottom.y()) + 2
+            w = fm.horizontalAdvance(m.label) + 6
+            x = top.x()
+            left = x - w if m.fused == 'next' else x if m.fused == 'prev' else x - w / 2
+            out.append((m, QRectF(left, y, w, h)))
+        return out
+
+    def _paint_marks(self, painter: QPainter, x_min: float, x_max: float):
+        boxes = self.mark_boxes(painter.transform(), x_min, x_max)
+        if not boxes:
+            return
+        painter.save()
+        painter.resetTransform()
+        painter.setFont(self.MARK_FONT)
+        faint = QColor(110, 110, 110)
+        dark = QColor(30, 30, 30)
+        for m, r in boxes:
+            painter.setOpacity(0.85)
+            painter.fillRect(r, QColor(255, 255, 255))
+            painter.setOpacity(1.0)
+            if m.fused is None:
+                painter.setPen(pg.mkPen(color=faint, width=1, style=Qt.PenStyle.DashLine))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawRoundedRect(r, 3, 3)
+                painter.setPen(faint)
+            else:
+                # solid, open on the realiser's side (joined to it)
+                painter.setPen(pg.mkPen(color=faint, width=1))
+                l, t, rr, b = r.left(), r.top(), r.right(), r.bottom()
+                if m.fused == 'next':
+                    lines = [QLineF(rr, t, l, t), QLineF(l, t, l, b), QLineF(l, b, rr, b)]
+                else:
+                    lines = [QLineF(l, t, rr, t), QLineF(rr, t, rr, b), QLineF(rr, b, l, b)]
+                for ln in lines:
+                    painter.drawLine(ln)
+                painter.setPen(dark)
+            painter.drawText(r, Qt.AlignmentFlag.AlignCenter, m.label)
+        painter.restore()
+
+    @property
+    def _selected_interval(self) -> int | None:
+        """Backwards-compat: first index of the range, or None."""
+        return self._selected_range[0] if self._selected_range else None
 
     def set_selected_interval(self, index: int | None):
-        """Set the selected interval."""
-        self._selected_interval = index
+        """Set a single-interval selection."""
+        if index is None:
+            self._selected_range = None
+        else:
+            self._selected_range = (index, index)
         self.update()
+
+    def set_selected_range(self, first: int | None, last: int | None):
+        """Set a contiguous interval-range selection (inclusive).
+
+        Pass ``None``, ``None`` to clear.  The range is normalised
+        so ``first <= last``.
+        """
+        if first is None or last is None:
+            self._selected_range = None
+        else:
+            lo, hi = (first, last) if first <= last else (last, first)
+            self._selected_range = (lo, hi)
+        self.update()
+
+    def get_selected_range_times(self) -> tuple[float, float] | None:
+        """Return ``(start_time, end_time)`` covering the selected range.
+
+        Returns ``None`` if nothing is selected or the range is stale
+        (intervals were removed beneath us).
+        """
+        if self._selected_range is None or self.tier is None:
+            return None
+        all_times = self.tier.get_all_times()
+        n_intervals = len(all_times) - 1
+        first, last = self._selected_range
+        if first < 0 or last >= n_intervals:
+            return None
+        return (all_times[first], all_times[last + 1])
 
     def set_hovered_boundary(self, index: int | None):
         """Set the hovered boundary for highlighting."""
@@ -243,8 +349,21 @@ class TierItem(pg.GraphicsObject):
 
         return None
 
+    # Maximum number of text items per tier to avoid performance issues
+    # with large TextGrids (e.g. 3000+ phone intervals).  At full zoom,
+    # labels are unreadable anyway, so we skip them.
+    MAX_TEXT_ITEMS = 200
+
     def update_text_items(self, plot_widget, view_range=None):
-        """Update text items for interval labels, durations, and tier name."""
+        """Update text items for interval labels, durations, and tier name.
+
+        Only creates text items for intervals visible in the current view,
+        using binary search on boundaries to avoid iterating all intervals.
+        Skips labels entirely when too many intervals are visible (unreadable
+        at that zoom level).
+        """
+        import bisect
+
         # Remove old text items
         for item in self._text_items:
             plot_widget.removeItem(item)
@@ -258,7 +377,7 @@ class TierItem(pg.GraphicsObject):
             plot_widget.removeItem(self._name_item)
             self._name_item = None
 
-        # Create tier name label at the left edge of visible area
+        # Determine visible range
         if view_range is not None:
             x_min = view_range[0]
             x_max = view_range[1]
@@ -266,6 +385,7 @@ class TierItem(pg.GraphicsObject):
             x_min = 0
             x_max = 1000
 
+        # Create tier name label at the left edge of visible area
         name_item = pg.TextItem(
             text=self.tier.name,
             color=(0, 0, 0),
@@ -277,20 +397,31 @@ class TierItem(pg.GraphicsObject):
         plot_widget.addItem(name_item)
         self._name_item = name_item
 
-        # Create text items for each interval
-        intervals = self.tier.get_intervals()
-        for i, interval in enumerate(intervals):
-            # Skip intervals outside view
-            if interval.end < x_min or interval.start > x_max:
-                continue
+        # Use binary search to find only the visible interval range.
+        # all_times = [start, b0, b1, ..., bn, end]
+        all_times = self.tier.get_all_times()
+        first_idx = max(0, bisect.bisect_right(all_times, x_min) - 1)
+        last_idx = min(len(all_times) - 1, bisect.bisect_left(all_times, x_max))
+        n_visible = last_idx - first_idx
 
-            center_x = (interval.start + interval.end) / 2
+        # Skip text items when too many intervals are visible (unreadable)
+        if n_visible > self.MAX_TEXT_ITEMS:
+            return
+
+        for i in range(first_idx, last_idx):
+            if i >= len(all_times) - 1:
+                break
+            iv_start = all_times[i]
+            iv_end = all_times[i + 1]
+            label = self.tier._labels[i] if i < len(self.tier._labels) else ""
+
+            center_x = (iv_start + iv_end) / 2
 
             # Interval label (center)
-            if interval.text:
+            if label:
                 center_y = self._y_pos + self._height / 2
                 text_item = pg.TextItem(
-                    text=interval.text,
+                    text=label,
                     color=(0, 0, 0),
                     anchor=(0.5, 0.5)  # Center anchor
                 )
@@ -299,7 +430,7 @@ class TierItem(pg.GraphicsObject):
                 self._text_items.append(text_item)
 
             # Duration label (bottom) - small gray text
-            duration = interval.end - interval.start
+            duration = iv_end - iv_start
             if duration >= 0.01:  # Only show if >= 10ms
                 duration_text = f"{duration*1000:.0f}ms" if duration < 1 else f"{duration:.2f}s"
                 duration_item = pg.TextItem(
@@ -325,7 +456,11 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
     # Annotation-specific signals
     boundary_added = pyqtSignal(int, float)  # (tier_index, time)
     boundary_removed = pyqtSignal(int, int)  # (tier_index, boundary_index)
-    boundary_moved = pyqtSignal(int, int, float)  # (tier_index, boundary_index, new_time)
+    boundary_moved = pyqtSignal(int, int, float)  # (tier_index, boundary_index, new_time) - every step
+    # Every applied (linked) move: (names of the tiers moved, from time, to time)
+    boundaries_moved = pyqtSignal(list, float, float)
+    # A drag (or a key move) finished and moved something: one undo step
+    boundary_move_committed = pyqtSignal()
     interval_text_changed = pyqtSignal(int, int, str)  # (tier_index, interval_index, text) - per character
     text_edit_finished = pyqtSignal(int, int)  # (tier_index, interval_index) - when edit session ends
     interval_selected = pyqtSignal(int, int)  # (tier_index, interval_index)
@@ -345,11 +480,28 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         self._selection_end: float | None = None
         self._is_dragging: bool = False
         self._dragging_boundary: tuple[int, int] | None = None  # (tier_idx, boundary_idx)
+        # The boundaries a drag moves (REVIEW_SPEC §10 refs), fixed when it
+        # starts, and where they were then (for the undo step)
+        self._drag_links: list[rb.BoundaryRef] | None = None
+        self._drag_from: float | None = None
+        #: Move linked boundaries: a drag also moves the other tiers'
+        #: boundaries within 1 ms (MainWindow persists the choice)
+        self.link_boundaries: bool = True
+        #: While a .mzd document is open (``ozen.mzd.document.DocEditor``,
+        #: set by MainWindow): the tiers are drawn from it, and every edit
+        #: goes to it as the core's edit (it may refuse, with a message)
+        self.doc_editor = None
         self._click_start_pos: float | None = None
 
-        # Selected interval for editing
+        # Selected interval for editing.  ``_selected_interval_idx``
+        # is the *extent* of the selection; ``_anchor_interval_idx``
+        # is the shift-click anchor.  Single-click sets both to the
+        # same index; shift-click (or Shift+Left/Right) moves only
+        # the extent, producing a contiguous range from
+        # ``min(anchor, extent)`` to ``max(anchor, extent)``.
         self._selected_tier_idx: int | None = None
         self._selected_interval_idx: int | None = None
+        self._anchor_interval_idx: int | None = None
 
         # Currently hovered tier and boundary (for keyboard operations like Delete)
         self._hovered_tier_idx: int | None = None
@@ -372,9 +524,14 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         self._ignore_next_enter = False
 
         # Undo stack: list of (action_type, tier_idx, data) tuples
-        # action_type: 'add_boundary', 'remove_boundary', 'set_text'
+        # action_type: 'add_boundary', 'remove_boundary', 'set_text',
+        # 'move_boundaries' (data = (refs, from_time, to_time))
         self._undo_stack: list[tuple] = []
         self._max_undo = 100  # Maximum number of undo steps
+        # Undone actions, last undone on top: redo() re-applies them.  The
+        # entries carry what redo needs: 'set_text' (interval_idx, old, new),
+        # 'mzd' (doc_before, move, doc_after); the others as on the undo stack
+        self._redo_stack: list[tuple] = []
 
         # Track original text when editing starts (for undo)
         self._text_edit_original: str | None = None
@@ -382,17 +539,26 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         self._text_edit_interval_idx: int | None = None
 
     def _setup_text_editor(self):
-        """Setup inline text editor for interval labels."""
+        """Setup inline text editor for interval labels.
+
+        The QLineEdit is restyled and resized to *fuse* with the selected
+        interval — same fill colour, no border, centred text, matching
+        fonts — so editing feels inline (Praat-style) rather than via a
+        floating popup.  All editing semantics (caret, arrow nav, paste,
+        IME, selection) are inherited from QLineEdit unchanged.
+        """
         self._text_editor = QLineEdit(self)
-        self._text_editor.setStyleSheet("""
-            QLineEdit {
-                background-color: white;
-                border: 2px solid #0064C8;
-                border-radius: 3px;
-                padding: 2px 5px;
-                font-size: 12px;
-            }
-        """)
+        # Match TierItem._selected_color so the editor visually *is* the
+        # interval's selection fill.
+        self._text_editor.setStyleSheet(
+            "QLineEdit {"
+            " background-color: rgb(200, 220, 255);"
+            " border: none;"
+            " padding: 0px;"
+            " color: black;"
+            "}"
+        )
+        self._text_editor.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._text_editor.hide()
         self._text_editor.returnPressed.connect(self._on_text_editor_enter)
         self._text_editor.textChanged.connect(self._on_text_editor_changed)
@@ -460,12 +626,22 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
 
     def set_annotations(self, annotations: AnnotationSet):
         """Set the annotation set to display."""
+        # Drop the old set's selection and inline edit without committing:
+        # its indices would point into the new set, and the next keystroke
+        # would edit (and dirty) an interval of the new file.
+        self._text_edit_original = None
+        self._text_edit_tier_idx = None
+        self._text_edit_interval_idx = None
+        self._text_editor.hide()
+        self._clear_interval_selection()
         self._annotations = annotations
         self._duration = annotations.duration
         self._rebuild_tier_items()
         self._update_y_range()
-        # Set X range if we have a valid duration
-        if self._duration > 0:
+        # Only reset X range to full duration if no view is set yet
+        # (preserves the current zoom when loading a TextGrid mid-session)
+        current_range = self._plot.viewRange()[0]
+        if self._duration > 0 and (current_range[1] - current_range[0]) <= 0:
             self._plot.setXRange(0, self._duration, padding=0)
         # Initial refresh to render tier labels
         self.refresh()
@@ -551,17 +727,52 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         return (view_range[0][0], view_range[0][1])
 
     def set_x_range(self, start: float, end: float):
-        """Set the visible time range."""
+        """Set the visible time range.
+
+        Temporarily disconnects the range-change handler to avoid
+        redundant update_text_items calls during synced view changes
+        (the caller is responsible for triggering its own refresh).
+        """
+        self._plot.sigXRangeChanged.disconnect(self._on_x_range_changed)
         self._plot.setXRange(start, end, padding=0)
+        self._plot.sigXRangeChanged.connect(self._on_x_range_changed)
+        # Lightweight update: reposition text for the new view range
+        self._update_visible_text(start, end)
+
+    def _update_visible_text(self, x_min: float, x_max: float):
+        """Lightweight text update: rebuild text items for the visible range.
+
+        Only recreates text items for intervals that are currently visible,
+        avoiding the cost of removing/adding thousands of off-screen items
+        on large TextGrids.
+        """
+        for item in self._tier_items:
+            item.update()
+            item.update_text_items(self._plot, (x_min, x_max))
+        # Keep the in-place editor pinned to its interval as the view
+        # changes (pan/zoom).  If the interval scrolls off-screen, commit
+        # and hide.
+        if self.is_editing_text():
+            if not self._update_text_editor_geometry():
+                self._hide_text_editor()
 
     def _on_x_range_changed(self):
         """Handle view range changes."""
         x_range = self._plot.viewRange()[0]
         self.time_range_changed.emit(x_range[0], x_range[1])
-        # Redraw tier items with new view and update tier names position
-        for item in self._tier_items:
-            item.update()
-            item.update_text_items(self._plot, x_range)
+        # Lightweight update: reposition text for the new view range
+        self._update_visible_text(x_range[0], x_range[1])
+
+    def resizeEvent(self, ev):
+        """Reposition the in-place editor when the widget is resized."""
+        super().resizeEvent(ev)
+        # pyqtgraph's GraphicsView.__init__ calls resizeEvent(None) before
+        # our _setup_text_editor has run, so guard the attribute access.
+        if not hasattr(self, '_text_editor'):
+            return
+        if self.is_editing_text():
+            if not self._update_text_editor_geometry():
+                self._hide_text_editor()
 
     def _on_selection_changed(self):
         """Handle selection region changes."""
@@ -585,17 +796,21 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
     # Snap-to-grid constants
     SNAP_THRESHOLD = 0.015  # 15ms snap threshold
 
-    def _get_snap_position(self, tier_idx: int, time: float) -> float:
+    def _get_snap_position(self, tier_idx: int, time: float,
+                           moving: frozenset[int] = frozenset()) -> float:
         """Get snapped position if near a boundary in upper tiers.
 
         Returns the snapped time if within threshold of an upper tier boundary,
-        otherwise returns the original time.
+        otherwise returns the original time.  Tiers in ``moving`` (those
+        moving along in a linked drag) are not snapped to.
         """
         if self._annotations is None or tier_idx <= 0:
             return time
 
         # Check boundaries in all upper tiers (lower indices)
         for upper_idx in range(tier_idx):
+            if upper_idx in moving:
+                continue
             upper_tier = self._annotations.get_tier(upper_idx)
             for boundary in upper_tier.boundaries:
                 if abs(boundary - time) <= self.SNAP_THRESHOLD:
@@ -614,6 +829,246 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
                 return i
         return None
 
+    def _doc_mode(self) -> bool:
+        return self.doc_editor is not None and self.doc_editor.active()
+
+    def _is_fixed(self, tier_idx: int, boundary_idx: int) -> bool:
+        """``Tier.boundaries[boundary_idx]`` is a .mzd edge shown, not movable, on this tier."""
+        return self._doc_mode() and self.doc_editor.is_fixed(tier_idx, boundary_idx + 1)
+
+    def _draggable_boundary_near(self, tier_idx: int, time: float) -> int | None:
+        b = self._find_boundary_near(tier_idx, time)
+        return None if b is None or self._is_fixed(tier_idx, b) else b
+
+    # ── .mzd documents: the editor's actions as the document's edits ────
+
+    def push_doc_undo(self, doc: dict, move: Move | None = None):
+        """The document before an edit: one undo step (DocEditor's ``push_undo``)."""
+        self._push_undo('mzd', -1, (doc, move))
+
+    def clear_undo(self):
+        """Forget every undo (and redo) step (a document opened or closed: they name other tiers)."""
+        self._undo_stack.clear()
+        self._redo_stack.clear()
+
+    def clear_redo(self):
+        """Forget the undone steps (a new action was taken, here or elsewhere)."""
+        self._redo_stack.clear()
+
+    def can_undo(self) -> bool:
+        return bool(self._undo_stack)
+
+    def can_redo(self) -> bool:
+        return bool(self._redo_stack)
+
+    def _mark_at(self, widget_point) -> tuple | None:
+        """The .mzd deleted-phone mark under ``widget_point`` (viewport pixels): (tier_idx, Mark), or None."""
+        if not self._doc_mode():
+            return None
+        pt = QPointF(widget_point)
+        vt = self.viewportTransform()
+        for ti, item in enumerate(self._tier_items):
+            for m, r in item.mark_boxes(item.deviceTransform(vt)):
+                if r.contains(pt):
+                    return ti, m
+        return None
+
+    def viewportEvent(self, ev):
+        """Tooltips on .mzd deleted-phone marks (who deleted it, what realises it)."""
+        if ev.type() == QEvent.Type.ToolTip:
+            hit = self._mark_at(ev.pos())
+            if hit is not None:
+                QToolTip.showText(ev.globalPos(), hit[1].title +
+                                  '\nRight-click: fuse with a neighbour, unfuse, or restore', self.viewport())
+                return True
+            QToolTip.hideText()
+        return super().viewportEvent(ev)
+
+    def _doc_phone_menu(self, tier_idx: int, time: float, global_pos) -> bool:
+        """Right-click on a placed phone of a .mzd phones tier: fuse it into a neighbour.  False: not one."""
+        view = self.doc_editor.view
+        if not 0 <= tier_idx < len(view.tiers) or view.tiers[tier_idx].kind != 'phones':
+            return False
+        iv = next((x for x in view.tiers[tier_idx].intervals if x.start <= time < x.end), None)
+        if iv is None or iv.gap or not iv.path or 'p' not in iv.path:
+            return False
+        path = iv.path
+        menu = QMenu(self)
+        nxt = menu.addAction(f"Fuse /{iv.text}/ into the next phone")
+        nxt.setToolTip("This phone's sound is realised by the next phone (coalescence): "
+                       "it becomes a deleted slot tied to it")
+        prv = menu.addAction(f"Fuse /{iv.text}/ into the previous phone")
+        prv.setToolTip("This phone's sound is realised by the previous phone (coalescence): "
+                       "it becomes a deleted slot tied to it")
+        menu.setToolTipsVisible(True)
+        action = menu.exec(global_pos)
+        if action is not None:
+            self._hide_text_editor()
+            self.doc_editor.coalesce(path, 'next' if action is nxt else 'prev')
+        return True
+
+    def _doc_mark_menu(self, mark, global_pos):
+        """Right-click on a deleted-phone mark: per phone in it, fuse / unfuse / restore."""
+        menu = QMenu(self)
+        sel = self.get_selection()
+        if sel is not None and sel[1] - sel[0] <= 0:
+            sel = None
+        acts = {}
+        for i, it in enumerate(mark.items):
+            if i:
+                menu.addSeparator()
+            acts[menu.addAction(f"/{it.phone}/: realised by the next phone")] = ('coalesce', it.path, 'next')
+            acts[menu.addAction(f"/{it.phone}/: realised by the previous phone")] = ('coalesce', it.path, 'prev')
+            if it.into:
+                acts[menu.addAction(f"/{it.phone}/: not realised (unfuse)")] = ('uncoalesce', it.path, None)
+            a = menu.addAction(f"/{it.phone}/: restore at the selection")
+            a.setToolTip("Place it again over the selected stretch")
+            a.setEnabled(sel is not None)
+            acts[a] = ('restore', it.path, None)
+        menu.setToolTipsVisible(True)
+        action = menu.exec(global_pos)
+        if action is None or action not in acts:
+            return
+        what, path, d = acts[action]
+        self._hide_text_editor()
+        if what == 'coalesce':
+            self.doc_editor.coalesce(path, d)
+        elif what == 'uncoalesce':
+            self.doc_editor.uncoalesce(path)
+        elif sel is not None:
+            self.doc_editor.restore(path, sel[0], sel[1])
+
+    def _doc_split(self, tier_idx: int, time: float):
+        """A boundary added on a document tier: split what is there."""
+        self._hide_text_editor()
+        self.doc_editor.split(tier_idx, time)
+
+    def _doc_merge(self, tier_idx: int, boundary_idx: int):
+        """A boundary removed on a document tier: join the two sides."""
+        self._hide_text_editor()
+        self._hovered_boundary_idx = None
+        self.doc_editor.merge(tier_idx, boundary_idx + 1)
+
+    # ── Moving boundaries (linked across tiers, REVIEW_SPEC §10) ────────
+
+    def links_for(self, tier_idx: int, k: int) -> list[rb.BoundaryRef]:
+        """The boundaries moved with boundary ``k`` of tier ``tier_idx`` (k = 1..n-1,
+        between intervals k-1 and k): it and, with linking on, the other
+        tiers' boundaries within 1 ms.  [] when it is not a boundary.
+        """
+        tiers = rb.tiers_of(self._annotations)
+        ref = rb.BoundaryRef(tier_idx, k)
+        if not rb.is_boundary(tiers, ref):
+            return []
+        if self._doc_mode():
+            # A document's structure links its edges (a word's end is its
+            # last phone's end), whatever the toggle
+            return structural_links(self.doc_editor.view.tiers, ref)
+        return rb.linked_boundaries(tiers, ref) if self.link_boundaries else [ref]
+
+    def _apply_move(self, refs: list[rb.BoundaryRef], t: float) -> bool:
+        """Move every boundary of ``refs`` to ``t``, or nothing when refused.
+
+        Emits ``boundary_moved`` (the first ref) and ``boundaries_moved``.
+        """
+        if self._annotations is None or not refs:
+            return False
+        tiers = rb.tiers_of(self._annotations)
+        if not rb.is_boundary(tiers, refs[0]):
+            return False
+        frm = rb.boundary_time(tiers, refs[0])
+        if frm == t or not rb.move_allowed(tiers, refs, t):
+            return False
+        for r in refs:
+            self._annotations.get_tier(r.tier).move_boundary(r.index - 1, t)
+        self.refresh()
+        self._follow_selection(refs)
+        if not self._doc_mode():
+            # (a document's tiers change only when the drag's edit is applied)
+            self.boundary_moved.emit(refs[0].tier, refs[0].index - 1, t)
+        self.boundaries_moved.emit([tiers[r.tier].name for r in refs], frm, t)
+        return True
+
+    def _follow_selection(self, refs: list[rb.BoundaryRef]):
+        """A selected interval on a moved tier: the selection follows it."""
+        if (self._selected_tier_idx is None or self._selected_interval_idx is None
+                or all(r.tier != self._selected_tier_idx for r in refs)):
+            return
+        try:
+            rng = self._tier_items[self._selected_tier_idx].get_selected_range_times() \
+                if self._selected_tier_idx < len(self._tier_items) else None
+            if rng is None:
+                iv = self._annotations.get_tier(self._selected_tier_idx).get_interval(
+                    self._selected_interval_idx)
+                rng = (iv.start, iv.end)
+            self._selection_start, self._selection_end = rng
+            self._selection_region.setRegion(list(rng))
+            self.selection_changed.emit(*rng)
+        except (IndexError, ValueError):
+            pass
+
+    def move_boundary_to(self, tier_idx: int, k: int, t: float) -> bool:
+        """Move boundary ``k`` of tier ``tier_idx`` (and, with linking on, its
+        linked boundaries) to ``t`` as one undoable step.  False when refused
+        (not a boundary, or it would reach a neighbouring boundary).
+        """
+        refs = self.links_for(tier_idx, k)
+        if not refs:
+            return False
+        tiers = rb.tiers_of(self._annotations)
+        frm = rb.boundary_time(tiers, refs[0])
+        if self._doc_mode():
+            if frm == t or not rb.move_allowed(tiers, refs, t):
+                return False
+            names = [tiers[r.tier].name for r in refs]
+            if not self.doc_editor.move(refs, t, Move(names, frm, t)):
+                return False
+            self.boundaries_moved.emit(names, frm, t)
+            return True
+        if not self._apply_move(refs, t):
+            return False
+        self._push_undo('move_boundaries', tier_idx, (refs, frm, t))
+        self.boundary_move_committed.emit()
+        return True
+
+    def _begin_boundary_drag(self, tier_idx: int, boundary_idx: int):
+        """A drag of ``Tier.boundaries[boundary_idx]`` starts: fix the linked set."""
+        self._dragging_boundary = (tier_idx, boundary_idx)
+        self._drag_links = self.links_for(tier_idx, boundary_idx + 1)
+        tier = self._annotations.get_tier(tier_idx)
+        self._drag_from = tier.boundaries[boundary_idx]
+
+    def _drag_boundary_to(self, x: float) -> bool:
+        """The drag is at ``x``: move the drag's boundaries there (snapped)."""
+        if self._dragging_boundary is None or not self._drag_links:
+            return False
+        tier_idx, _ = self._dragging_boundary
+        moving = frozenset(r.tier for r in self._drag_links)
+        snapped = self._get_snap_position(tier_idx, x, moving)
+        return self._apply_move(self._drag_links, snapped)
+
+    def _end_boundary_drag(self):
+        """The drag ends: one undo step for the whole (linked) move, if it moved."""
+        links, frm = self._drag_links, self._drag_from
+        self._dragging_boundary = None
+        self._drag_links = None
+        self._drag_from = None
+        if not links or frm is None or self._annotations is None:
+            return
+        tiers = rb.tiers_of(self._annotations)
+        if not rb.is_boundary(tiers, links[0]):
+            return
+        to = rb.boundary_time(tiers, links[0])
+        if to != frm and self._doc_mode():
+            # The document takes the drag as one edit, or refuses it (and
+            # draws its tiers again: the boundaries go back, rows follow)
+            names = [tiers[r.tier].name for r in links]
+            if not self.doc_editor.move(links, to, Move(names, frm, to)):
+                self.boundaries_moved.emit(names, to, frm)
+        elif to != frm:
+            self._push_undo('move_boundaries', links[0].tier, (links, frm, to))
+            self.boundary_move_committed.emit()
+
     def mousePressEvent(self, ev):
         """Handle mouse press - single click selects interval or drags boundary."""
         if ev.button() == Qt.MouseButton.LeftButton:
@@ -625,54 +1080,60 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             tier_idx = self._get_tier_at_y(y)
 
             if tier_idx is not None and self._annotations:
+                # Any click on a tier marks it as active — covers
+                # boundary drags, play-button clicks, and the
+                # interval-select path below.
+                self._annotations.active_tier_index = tier_idx
                 # Check if clicking on a play button
                 if tier_idx < len(self._tier_items):
                     view_range = self.get_view_range()
-                    play_btn_interval = self._tier_items[tier_idx].get_play_button_at(x, y, view_range)
+                    tier_item = self._tier_items[tier_idx]
+                    play_btn_interval = tier_item.get_play_button_at(x, y, view_range)
                     if play_btn_interval is not None:
-                        # Play this interval
-                        tier = self._annotations.get_tier(tier_idx)
-                        interval = tier.get_interval(play_btn_interval)
-                        self.interval_play_requested.emit(interval.start, interval.end)
+                        # Play the whole selected range (single-interval
+                        # selection still works — the range is just one).
+                        rng_times = tier_item.get_selected_range_times()
+                        if rng_times is not None:
+                            self.interval_play_requested.emit(*rng_times)
                         ev.accept()
                         return
 
                 # Check if clicking near a boundary (for dragging)
-                boundary_idx = self._find_boundary_near(tier_idx, x)
+                boundary_idx = self._draggable_boundary_near(tier_idx, x)
                 if boundary_idx is not None:
-                    self._dragging_boundary = (tier_idx, boundary_idx)
+                    self._begin_boundary_drag(tier_idx, boundary_idx)
                     self.setCursor(Qt.CursorShape.SizeHorCursor)
                     ev.accept()
                     return
 
-                # Single click on tier = select interval
+                # Single or shift-click on tier = select interval(s).
                 tier = self._annotations.get_tier(tier_idx)
                 try:
                     interval_idx, interval = tier.get_interval_at_time(x)
 
-                    # Clear previous selection
-                    self._clear_interval_selection()
+                    shift_held = bool(
+                        ev.modifiers() & Qt.KeyboardModifier.ShiftModifier
+                    )
+                    # Shift only extends if we already have an anchor
+                    # on the *same* tier; otherwise it behaves as a
+                    # plain click and resets the anchor.  Same-tier
+                    # constraint matches the AskUserQuestion answer.
+                    extending = (shift_held
+                                 and self._anchor_interval_idx is not None
+                                 and self._selected_tier_idx == tier_idx)
 
-                    # Select this interval
-                    self._selected_tier_idx = tier_idx
+                    if not extending:
+                        self._clear_interval_selection()
+                        self._selected_tier_idx = tier_idx
+                        self._anchor_interval_idx = interval_idx
+
                     self._selected_interval_idx = interval_idx
-
-                    # Highlight in the tier item
-                    if tier_idx < len(self._tier_items):
-                        self._tier_items[tier_idx].set_selected_interval(interval_idx)
-
-                    # Set selection region to match interval
-                    self._selection_start = interval.start
-                    self._selection_end = interval.end
-                    self._selection_region.setRegion([interval.start, interval.end])
-                    self._selection_region.show()
-
-                    # Emit signals
-                    self.interval_selected.emit(tier_idx, interval_idx)
-                    self.selection_changed.emit(interval.start, interval.end)
-
-                    # Show text editor for this interval
-                    self._show_text_editor()
+                    self._apply_range_selection()
+                    # Show text editor only for single-interval selection.
+                    if self._anchor_interval_idx == self._selected_interval_idx:
+                        self._show_text_editor()
+                    else:
+                        self._hide_text_editor()
 
                 except ValueError:
                     pass
@@ -692,28 +1153,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         x, y = pos.x(), pos.y()
 
         if self._dragging_boundary is not None:
-            # Dragging a boundary
-            tier_idx, boundary_idx = self._dragging_boundary
-            tier = self._annotations.get_tier(tier_idx)
-
-            # Snap to upper tier boundaries if close
-            snapped_x = self._get_snap_position(tier_idx, x)
-
-            if tier.move_boundary(boundary_idx, snapped_x):
-                self.refresh()
-                self.boundary_moved.emit(tier_idx, boundary_idx, x)
-
-                # Update selection region if there's a selected interval on this tier
-                if (self._selected_tier_idx == tier_idx and
-                    self._selected_interval_idx is not None):
-                    try:
-                        interval = tier.get_interval(self._selected_interval_idx)
-                        self._selection_start = interval.start
-                        self._selection_end = interval.end
-                        self._selection_region.setRegion([interval.start, interval.end])
-                        self.selection_changed.emit(interval.start, interval.end)
-                    except (IndexError, ValueError):
-                        pass
+            # Dragging a boundary (and the ones linked to it), snapped to
+            # upper tiers' boundaries if close; the selection follows
+            self._drag_boundary_to(x)
 
             # Update cursor position to follow the drag
             self._cursor_time = x
@@ -745,7 +1187,7 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
                     self._tier_items[tier_idx].set_hovered_play_button(None)
 
                     # Check for boundary proximity for drag cursor
-                    boundary_idx = self._find_boundary_near(tier_idx, x)
+                    boundary_idx = self._draggable_boundary_near(tier_idx, x)
                     if boundary_idx is not None:
                         self.setCursor(Qt.CursorShape.SizeHorCursor)
                         self._tier_items[tier_idx].set_hovered_boundary(boundary_idx)
@@ -774,7 +1216,7 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         """Handle mouse release."""
         if ev.button() == Qt.MouseButton.LeftButton:
             if self._dragging_boundary is not None:
-                self._dragging_boundary = None
+                self._end_boundary_drag()
                 self.setCursor(Qt.CursorShape.CrossCursor)
                 ev.accept()
                 return
@@ -790,47 +1232,67 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
     def mouseDoubleClickEvent(self, ev):
         """Handle double-click to add a boundary."""
         if ev.button() == Qt.MouseButton.LeftButton:
-            scene_pos = self.mapToScene(ev.position().toPoint())
-            pos = self._plot.vb.mapSceneToView(scene_pos)
-            x, y = pos.x(), pos.y()
-
-            tier_idx = self._get_tier_at_y(y)
-            if tier_idx is not None and self._annotations:
-                # Double click = add boundary at this position
-                tier = self._annotations.get_tier(tier_idx)
-
-                # Snap to upper tier boundaries if close
-                snapped_x = self._get_snap_position(tier_idx, x)
-
-                try:
-                    tier.add_boundary(snapped_x)
-                    self._push_undo('add_boundary', tier_idx, snapped_x)
-                    self.refresh()
-                    self.boundary_added.emit(tier_idx, snapped_x)
-
-                    # Update selection to the interval at the click position
-                    # (the interval that was split now has new bounds)
-                    if self._selected_tier_idx == tier_idx:
-                        try:
-                            interval_idx, interval = tier.get_interval_at_time(snapped_x)
-                            self._selected_interval_idx = interval_idx
-                            self._selection_start = interval.start
-                            self._selection_end = interval.end
-                            self._selection_region.setRegion([interval.start, interval.end])
-                            if tier_idx < len(self._tier_items):
-                                self._tier_items[tier_idx].set_selected_interval(interval_idx)
-                            self.selection_changed.emit(interval.start, interval.end)
-                        except ValueError:
-                            pass
-                except ValueError:
-                    pass  # Boundary already exists or outside range
-
+            self._add_boundary_at_widget_point(ev.position().toPoint())
             ev.accept()
         else:
             super().mouseDoubleClickEvent(ev)
 
+    def _add_boundary_at_widget_point(self, widget_point):
+        """Add a boundary at the given widget-space point.
+
+        Shared by mouseDoubleClickEvent and the text-editor double-click
+        forwarder (the QLineEdit covers the selected interval, so without
+        forwarding, double-clicks inside the selected interval would never
+        reach this widget).
+        """
+        scene_pos = self.mapToScene(widget_point)
+        pos = self._plot.vb.mapSceneToView(scene_pos)
+        x, y = pos.x(), pos.y()
+
+        tier_idx = self._get_tier_at_y(y)
+        if tier_idx is None or not self._annotations:
+            return
+
+        tier = self._annotations.get_tier(tier_idx)
+        snapped_x = self._get_snap_position(tier_idx, x)
+        if self._doc_mode():
+            self._doc_split(tier_idx, snapped_x)
+            return
+
+        try:
+            tier.add_boundary(snapped_x)
+            self._push_undo('add_boundary', tier_idx, snapped_x)
+            self.refresh()
+            self.boundary_added.emit(tier_idx, snapped_x)
+
+            if self._selected_tier_idx == tier_idx:
+                try:
+                    interval_idx, interval = tier.get_interval_at_time(snapped_x)
+                    # Adding a boundary collapses any range selection
+                    # back to single — the new interval boundaries
+                    # may not align with the old anchor anyway.
+                    self._selected_interval_idx = interval_idx
+                    self._anchor_interval_idx = interval_idx
+                    self._apply_range_selection()
+                    # The selected interval just changed bounds; reposition
+                    # the inline editor to match the new (smaller) interval.
+                    if self._text_editor.isVisible():
+                        self._text_edit_interval_idx = interval_idx
+                        if not self._update_text_editor_geometry():
+                            self._hide_text_editor()
+                except ValueError:
+                    pass
+        except ValueError:
+            pass  # Boundary already exists or outside range
+
     def contextMenuEvent(self, ev):
-        """Handle right-click context menu for removing boundaries."""
+        """Right-click: remove a boundary; in a .mzd document also a deleted
+        phone's mark (fuse / unfuse / restore) and a phone (fuse it into a neighbour)."""
+        hit = self._mark_at(ev.pos())
+        if hit is not None:
+            self._doc_mark_menu(hit[1], ev.globalPos())
+            ev.accept()
+            return
         scene_pos = self.mapToScene(ev.pos())
         pos = self._plot.vb.mapSceneToView(scene_pos)
         x, y = pos.x(), pos.y()
@@ -851,7 +1313,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             remove_action = menu.addAction("Remove")
 
             action = menu.exec(ev.globalPos())
-            if action == remove_action:
+            if action == remove_action and self._doc_mode():
+                self._doc_merge(tier_idx, boundary_idx)
+            elif action == remove_action:
                 self._push_undo('remove_boundary', tier_idx, boundary_time)
                 tier.remove_boundary(boundary_idx)
                 self._clear_interval_selection()
@@ -861,14 +1325,59 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             ev.accept()
             return
 
+        if self._doc_mode() and self._doc_phone_menu(tier_idx, x, ev.globalPos()):
+            ev.accept()
+            return
+
         super().contextMenuEvent(ev)
 
     def _clear_interval_selection(self):
-        """Clear the currently selected interval."""
+        """Clear the currently selected interval and its anchor."""
         if self._selected_tier_idx is not None and self._selected_tier_idx < len(self._tier_items):
             self._tier_items[self._selected_tier_idx].set_selected_interval(None)
         self._selected_tier_idx = None
         self._selected_interval_idx = None
+        self._anchor_interval_idx = None
+
+    def _apply_range_selection(self):
+        """Push the current ``(anchor, extent)`` to the visible state.
+
+        Updates the tier's range highlight, the time-range selection
+        region, and emits ``selection_changed`` / ``interval_selected``
+        for the extent.  Caller is responsible for showing/hiding
+        the inline label editor.
+        """
+        if (self._selected_tier_idx is None
+                or self._selected_interval_idx is None
+                or self._anchor_interval_idx is None
+                or self._annotations is None):
+            return
+        tier_idx = self._selected_tier_idx
+        anchor = self._anchor_interval_idx
+        extent = self._selected_interval_idx
+        first, last = (anchor, extent) if anchor <= extent else (extent, anchor)
+
+        try:
+            tier = self._annotations.get_tier(tier_idx)
+            all_times = tier.get_all_times()
+            n_intervals = len(all_times) - 1
+            first = max(0, min(n_intervals - 1, first))
+            last = max(first, min(n_intervals - 1, last))
+            range_start = all_times[first]
+            range_end = all_times[last + 1]
+        except (IndexError, ValueError):
+            return
+
+        if tier_idx < len(self._tier_items):
+            self._tier_items[tier_idx].set_selected_range(first, last)
+
+        self._selection_start = range_start
+        self._selection_end = range_end
+        self._selection_region.setRegion([range_start, range_end])
+        self._selection_region.show()
+
+        self.interval_selected.emit(tier_idx, extent)
+        self.selection_changed.emit(range_start, range_end)
 
     def get_selected_interval(self) -> tuple[int, int, str] | None:
         """Get the currently selected interval info.
@@ -895,6 +1404,26 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         # Ctrl+Z / Cmd+Z: don't handle here, let it propagate to main window
         if ev.key() == Qt.Key.Key_Z and (ev.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier)):
             ev.ignore()  # Explicitly ignore so it propagates
+            return
+
+        # Shift+Left / Shift+Right: extend the selection range by one
+        # interval, anchored at ``_anchor_interval_idx``.  Only fires
+        # when something is selected; otherwise propagates so plain
+        # arrow-pan still works.
+        if (ev.modifiers() & Qt.KeyboardModifier.ShiftModifier
+                and ev.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right)
+                and self._selected_tier_idx is not None
+                and self._selected_interval_idx is not None
+                and self._anchor_interval_idx is not None):
+            self._hide_text_editor()
+            tier = self._annotations.get_tier(self._selected_tier_idx)
+            n = tier.num_intervals
+            delta = -1 if ev.key() == Qt.Key.Key_Left else 1
+            new_extent = max(0, min(n - 1, self._selected_interval_idx + delta))
+            if new_extent != self._selected_interval_idx:
+                self._selected_interval_idx = new_extent
+                self._apply_range_selection()
+            ev.accept()
             return
 
         # If text editor is active, let it handle the event (don't add boundaries etc.)
@@ -928,6 +1457,15 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
                 super().keyPressEvent(ev)
                 return
             current_text = tier.get_interval_text(self._selected_interval_idx)
+
+            # A document's labels change through the inline editor only
+            # (its edit is applied when the editor closes)
+            if self._doc_mode() and (ev.key() == Qt.Key.Key_Backspace
+                                     or (ev.text() and ev.text().isprintable()
+                                         and ev.key() != Qt.Key.Key_Space)):
+                self._show_text_editor()
+                ev.accept()
+                return
 
             # Handle text input
             if ev.key() == Qt.Key.Key_Backspace:
@@ -992,6 +1530,10 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
                 tier = self._annotations.get_tier(tier_idx)
                 # Snap to upper tier boundaries if close
                 snapped_time = self._get_snap_position(tier_idx, self._cursor_time)
+                if self._doc_mode():
+                    self._doc_split(tier_idx, snapped_time)
+                    ev.accept()
+                    return
                 try:
                     tier.add_boundary(snapped_time)
                     self._push_undo('add_boundary', tier_idx, snapped_time)
@@ -1006,13 +1548,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             self._delete_hovered_boundary()
             ev.accept()
 
-        # Number keys 1-5 - switch active tier
-        elif Qt.Key.Key_1 <= ev.key() <= Qt.Key.Key_5:
-            tier_num = ev.key() - Qt.Key.Key_1
-            if tier_num < self._annotations.num_tiers:
-                self._annotations.active_tier_index = tier_num
-            ev.accept()
-
+        # Number keys 1-5 (switch active tier) are handled by
+        # MainWindow.keyPressEvent so they include a status-bar
+        # message and an editor refresh — let those propagate.
         else:
             super().keyPressEvent(ev)
 
@@ -1043,8 +1581,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
 
         # Vertical scroll = zoom only, centered on mouse position
         if delta_y != 0 and delta_x == 0:
-            # Don't zoom in past 10ms view
-            if delta_y > 0 and x_range <= 0.01:
+            min_view = config['analysis']['min_view_duration']
+            # Don't zoom in past the configured minimum view width.
+            if delta_y > 0 and x_range <= min_view:
                 ev.accept()
                 return
 
@@ -1063,7 +1602,7 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
 
             # Calculate new range keeping mouse position fixed
             left_frac = (mouse_x - x_min) / x_range
-            new_range = max(x_range * factor, 0.01)
+            new_range = max(x_range * factor, min_view)
 
             new_min = mouse_x - left_frac * new_range
             new_max = mouse_x + (1 - left_frac) * new_range
@@ -1089,6 +1628,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         tier = self._annotations.active_tier
         if tier is None:
             return
+        if self._doc_mode():
+            self._doc_split(self._annotations.active_tier_index, self._cursor_time)
+            return
 
         try:
             tier.add_boundary(self._cursor_time)
@@ -1112,7 +1654,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             return
 
         boundary_idx, _, _ = tier.find_nearest_boundary(self._cursor_time)
-        if boundary_idx >= 0:
+        if boundary_idx >= 0 and self._doc_mode():
+            self._doc_merge(tier_idx, boundary_idx)
+        elif boundary_idx >= 0:
             boundary_time = tier.boundaries[boundary_idx]
             tier.remove_boundary(boundary_idx)
             self._push_undo('remove_boundary', tier_idx, boundary_time)
@@ -1131,6 +1675,9 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
 
         tier_idx = self._hovered_tier_idx
         boundary_idx = self._hovered_boundary_idx
+        if self._doc_mode():
+            self._doc_merge(tier_idx, boundary_idx)
+            return True
         tier = self._annotations.get_tier(tier_idx)
         # Save boundary time before removing for undo
         boundary_time = tier.boundaries[boundary_idx]
@@ -1150,7 +1697,11 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         return True
 
     def _push_undo(self, action_type: str, tier_idx: int, data):
-        """Push an action to the undo stack."""
+        """Push a new action to the undo stack (the undone ones can't be redone now)."""
+        self._redo_stack.clear()
+        self._append_undo(action_type, tier_idx, data)
+
+    def _append_undo(self, action_type: str, tier_idx: int, data):
         # When boundaries change, text undo entries become invalid (interval indices shift)
         if action_type in ('add_boundary', 'remove_boundary'):
             self._clear_text_undo_for_tier(tier_idx)
@@ -1173,9 +1724,41 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             return False
 
         action_type, tier_idx, data = self._undo_stack.pop()
+        if action_type == 'mzd':
+            # The document as it was (drawn again); a move's review rows go back
+            doc, move = data
+            self._hide_text_editor()
+            if self.doc_editor is None or not self.doc_editor.active():
+                return False
+            # The document after the edit, for redo
+            self._redo_stack.append(('mzd', -1, (doc, move, self.doc_editor.doc)))
+            self.doc_editor.set_doc(doc)
+            if move is not None:
+                self.boundaries_moved.emit(list(move.tiers), move.to, move.frm)
+            self._clear_interval_selection()
+            self.clear_selection()
+            self.refresh()
+            return True
         tier = self._annotations.get_tier(tier_idx)
 
-        if action_type == 'add_boundary':
+        if action_type == 'set_text':
+            interval_idx, old_text = data
+            try:
+                new_text = tier.get_interval_text(interval_idx)
+            except (IndexError, ValueError):
+                new_text = None
+            if new_text is not None:
+                self._redo_stack.append(('set_text', tier_idx, (interval_idx, old_text, new_text)))
+        else:
+            self._redo_stack.append((action_type, tier_idx, data))
+
+        if action_type == 'move_boundaries':
+            # The whole (linked) move back, through the same path, so
+            # listeners (review rows) follow it back too
+            refs, frm, _to = data
+            self._apply_move(refs, frm)
+
+        elif action_type == 'add_boundary':
             # Undo add boundary = remove it
             boundary_time = data
             # Find the boundary index
@@ -1207,6 +1790,68 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         self.refresh()
         return True
 
+    def redo(self) -> bool:
+        """Re-apply the last undone action (back on the undo stack).  True if one was redone."""
+        if not self._redo_stack or self._annotations is None:
+            return False
+
+        action_type, tier_idx, data = self._redo_stack.pop()
+        if action_type == 'mzd':
+            # The document as the edit left it; a move's review rows follow forwards
+            before, move, after = data
+            self._hide_text_editor()
+            if self.doc_editor is None or not self.doc_editor.active():
+                return False
+            self._append_undo('mzd', -1, (before, move))
+            self.doc_editor.set_doc(after)
+            if move is not None:
+                self.boundaries_moved.emit(list(move.tiers), move.frm, move.to)
+            self._clear_interval_selection()
+            self.clear_selection()
+            self.refresh()
+            return True
+        if not 0 <= tier_idx < self._annotations.num_tiers:
+            return False
+        tier = self._annotations.get_tier(tier_idx)
+
+        if action_type == 'move_boundaries':
+            # The same (linked) move again, through the same path, so
+            # listeners (review rows) follow it forwards
+            refs, frm, to = data
+            if not self._apply_move(refs, to):
+                return False
+            self._append_undo(action_type, tier_idx, data)
+
+        elif action_type == 'add_boundary':
+            try:
+                tier.add_boundary(data)
+            except ValueError:
+                return False
+            self._append_undo(action_type, tier_idx, data)
+
+        elif action_type == 'remove_boundary':
+            for i, b in enumerate(tier.boundaries):
+                if abs(b - data) < 0.001:
+                    tier.remove_boundary(i)
+                    break
+            else:
+                return False
+            self._append_undo(action_type, tier_idx, data)
+
+        elif action_type == 'set_text':
+            interval_idx, old_text, new_text = data
+            try:
+                tier.set_interval_text(interval_idx, new_text)
+            except (IndexError, ValueError):
+                return False
+            self._append_undo('set_text', tier_idx, (interval_idx, old_text))
+
+        self._clear_interval_selection()
+        self.clear_selection()
+        self._hide_text_editor()
+        self.refresh()
+        return True
+
     def play_interval_at_cursor(self):
         """Request playback of the interval at the cursor."""
         if self._annotations is None:
@@ -1223,7 +1868,12 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             pass
 
     def _show_text_editor(self):
-        """Show the inline text editor for the selected interval."""
+        """Enter in-place edit mode for the selected interval.
+
+        Sizes / positions the QLineEdit to cover the interval exactly and
+        styles it to match the selected-interval fill, so the result
+        looks like the interval itself has become editable.
+        """
         if self._selected_tier_idx is None or self._selected_interval_idx is None:
             return
         if self._annotations is None:
@@ -1231,7 +1881,6 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
 
         try:
             tier = self._annotations.get_tier(self._selected_tier_idx)
-            interval = tier.get_interval(self._selected_interval_idx)
             current_text = tier.get_interval_text(self._selected_interval_idx)
 
             # Save original text for undo
@@ -1239,26 +1888,20 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             self._text_edit_tier_idx = self._selected_tier_idx
             self._text_edit_interval_idx = self._selected_interval_idx
 
-            # Get the position in widget coordinates
-            # Map interval center from view coords to widget coords
-            view = self._plot.vb
-            center_x = (interval.start + interval.end) / 2
-            tier_y = (self._annotations.num_tiers - 1 - self._selected_tier_idx) * self.TIER_HEIGHT + self.TIER_HEIGHT / 2
-
-            # Map to scene then to widget coordinates
-            scene_pos = view.mapViewToScene(QPointF(center_x, tier_y))
-            widget_pos = self.mapFromScene(scene_pos)
-
-            # Position and show the editor
-            editor_width = 150
-            editor_height = 25
-            self._text_editor.setGeometry(
-                int(widget_pos.x() - editor_width / 2),
-                int(widget_pos.y() - editor_height / 2),
-                editor_width,
-                editor_height
-            )
-            self._text_editor.setText(current_text)
+            # Block signals so the initial ``setText`` doesn't fire
+            # ``textChanged`` and dirty-flag the document — selecting
+            # an interval should not count as an edit.
+            self._text_editor.blockSignals(True)
+            try:
+                self._text_editor.setText(current_text)
+            finally:
+                self._text_editor.blockSignals(False)
+            if not self._update_text_editor_geometry():
+                # Interval off-screen — don't show.
+                self._text_edit_original = None
+                self._text_edit_tier_idx = None
+                self._text_edit_interval_idx = None
+                return
             self._text_editor.show()
             self._text_editor.setFocus()
             self._text_editor.selectAll()
@@ -1266,12 +1909,122 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
         except (IndexError, ValueError):
             pass
 
+    # Reserve this many widget pixels on the left of the editor so the
+    # ▶ play button remains clickable while editing.  The play button
+    # scales with zoom, but ~30 px covers it at all reasonable view
+    # widths.
+    _TEXT_EDITOR_PLAY_BTN_GUTTER_PX = 30
+    # Floor on editor width — short intervals still get a clickable
+    # field instead of a sliver.
+    _TEXT_EDITOR_MIN_WIDTH_PX = 20
+
+    def _update_text_editor_geometry(self) -> bool:
+        """Size/position ``self._text_editor`` to match the edited interval.
+
+        Returns True on success, False if the interval is fully off-screen
+        or the tracking state is inconsistent (caller should hide in the
+        latter case).
+        """
+        tier_idx = self._text_edit_tier_idx
+        iv_idx = self._text_edit_interval_idx
+        if (tier_idx is None or iv_idx is None
+                or self._annotations is None):
+            return False
+        try:
+            tier = self._annotations.get_tier(tier_idx)
+            interval = tier.get_interval(iv_idx)
+        except (IndexError, ValueError):
+            return False
+
+        num_tiers = self._annotations.num_tiers
+        tier_bottom_view = (num_tiers - 1 - tier_idx) * self.TIER_HEIGHT
+        tier_top_view = tier_bottom_view + self.TIER_HEIGHT
+
+        view = self._plot.vb
+        # View y increases upward; mapViewToScene handles the flip so
+        # scene_tl is the top-left corner in screen orientation.
+        scene_tl = view.mapViewToScene(QPointF(interval.start, tier_top_view))
+        scene_br = view.mapViewToScene(QPointF(interval.end, tier_bottom_view))
+        widget_tl = self.mapFromScene(scene_tl)
+        widget_br = self.mapFromScene(scene_br)
+
+        iv_left = widget_tl.x()
+        iv_right = widget_br.x()
+        iv_top = widget_tl.y()
+        iv_bottom = widget_br.y()
+
+        # Plot area in widget coords — this is where the editor must
+        # live.  ``self.width()`` would include axis labels and any
+        # right-side margin, which is wider than the actual plot;
+        # without clipping to the ViewBox's rect, an interval that
+        # extends past the right edge produces a QLineEdit that
+        # bleeds into the surrounding UI.
+        vb_scene = view.sceneBoundingRect()
+        plot_tl = self.mapFromScene(vb_scene.topLeft())
+        plot_br = self.mapFromScene(vb_scene.bottomRight())
+        plot_left = plot_tl.x()
+        plot_right = plot_br.x()
+
+        # Fully off-screen → commit will be handled by caller; no placement.
+        if iv_right < plot_left or iv_left > plot_right:
+            return False
+
+        # Reserve the play-button gutter only when the interval's
+        # left edge is on-screen — if it isn't, the play button is
+        # off-screen too and there's nothing to leave room for.
+        if iv_left >= plot_left:
+            x = iv_left + self._TEXT_EDITOR_PLAY_BTN_GUTTER_PX
+        else:
+            x = plot_left
+        # Clip to the plot area on the right.
+        right = min(plot_right, iv_right)
+        width = max(self._TEXT_EDITOR_MIN_WIDTH_PX, right - x)
+        y = iv_top
+        height = max(1, iv_bottom - iv_top)
+
+        # Praat-like text positioning: the visible text should anchor
+        # to the visible portion of the interval, not float in the
+        # middle of the visible slice.  Otherwise a wide leading
+        # glyph (e.g. ʃ) gets clipped on the left when the interval
+        # extends past the right edge and there's not much room.
+        # Heuristic: if the interval extends off-screen on the right
+        # only, anchor text to the left of the QLineEdit (so the
+        # leading characters are always visible); if off-screen on
+        # the left only, anchor to the right.  Otherwise (both
+        # visible, or both off-screen) keep centred.
+        left_off = iv_left < plot_left
+        right_off = iv_right > plot_right
+        if right_off and not left_off:
+            self._text_editor.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        elif left_off and not right_off:
+            self._text_editor.setAlignment(Qt.AlignmentFlag.AlignRight)
+        else:
+            self._text_editor.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self._text_editor.setGeometry(int(x), int(y), int(width), int(height))
+        return True
+
     def _hide_text_editor(self):
         """Hide the inline text editor and restore focus to main widget."""
         # Check if text changed and push to undo stack
         text_changed = False
         tier_idx = self._text_edit_tier_idx
         interval_idx = self._text_edit_interval_idx
+
+        if (self._doc_mode() and self._text_edit_original is not None and
+                tier_idx is not None and interval_idx is not None):
+            # A document: the typed label becomes the document's edit (or is
+            # refused, and the label goes back) once the editor has closed
+            original = self._text_edit_original
+            typed = self._text_editor.text()
+            self._text_edit_original = None
+            self._text_edit_tier_idx = None
+            self._text_edit_interval_idx = None
+            self._text_editor.hide()
+            self.setFocus()
+            if typed != original:
+                self.doc_editor.text(tier_idx, interval_idx, typed)
+            return
 
         if (self._text_edit_original is not None and
             tier_idx is not None and
@@ -1301,11 +2054,22 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
 
     def eventFilter(self, obj, event):
         """Handle events for child widgets."""
-        # Handle text editor losing focus - finalize the edit
-        if obj == self._text_editor and event.type() == QEvent.Type.FocusOut:
-            if self._text_editor.isVisible():
-                self._on_text_editor_return()  # Same as pressing Enter
-            return False  # Don't block the event
+        if obj == self._text_editor:
+            # Finalize edit when the editor loses focus.
+            if event.type() == QEvent.Type.FocusOut:
+                if self._text_editor.isVisible():
+                    self._on_text_editor_return()
+                return False
+            # The inline editor covers the selected interval, so without
+            # forwarding here, double-clicks inside the selected interval
+            # never reach AnnotationEditorWidget.mouseDoubleClickEvent and
+            # no boundary gets added. Map the click into our coords and
+            # add the boundary directly.
+            if (event.type() == QEvent.Type.MouseButtonDblClick
+                    and event.button() == Qt.MouseButton.LeftButton):
+                widget_point = self._text_editor.mapTo(self, event.position().toPoint())
+                self._add_boundary_at_widget_point(widget_point)
+                return True
         return super().eventFilter(obj, event)
 
     def _on_text_editor_enter(self):
@@ -1337,9 +2101,10 @@ class AnnotationEditorWidget(pg.GraphicsLayoutWidget):
             tier = self._annotations.get_tier(self._selected_tier_idx)
             tier.set_interval_text(self._selected_interval_idx, text)
             self.refresh()
-            self.interval_text_changed.emit(
-                self._selected_tier_idx, self._selected_interval_idx, text
-            )
+            if not self._doc_mode():   # a document changes when the editor closes
+                self.interval_text_changed.emit(
+                    self._selected_tier_idx, self._selected_interval_idx, text
+                )
         except (IndexError, ValueError):
             pass
 

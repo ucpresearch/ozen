@@ -1,0 +1,499 @@
+---
+title: "6. Exporting"
+subtitle: "Save your annotations and data for analysis"
+---
+
+## Overview
+
+After annotating audio and collecting data points, you'll want to export your work for:
+
+- **Long-term storage** (save your annotations)
+- **Further analysis** (statistical analysis in R, Python, Praat)
+- **Sharing** (collaborate with colleagues)
+- **Publication** (create figures for papers and presentations)
+
+Ozen supports several export formats:
+
+1. **TextGrid** (Praat format) -- For annotations
+2. **TSV** (Tab-Separated Values) -- For annotations, data points, and measurements
+3. **PNG / PDF / SVG / EPS** -- For publication-quality figures
+
+## Saving Annotations (TextGrid)
+
+TextGrid is the standard format for time-aligned annotations, compatible with Praat.
+
+### Save and Save As
+
+::: {.tutorial-steps}
+1. **Create some annotations** (section 4) if you haven't already
+
+2. **File > Save** (Ctrl+S) saves to the current TextGrid path
+
+   ![TextGrid export dialog](../screenshots/tutorial-06-export-textgrid.png){.screenshot}
+
+3. **File > Save As...** (Ctrl+Shift+S) lets you choose a new file path
+
+4. If no path has been set yet, **Save** behaves like **Save As** and prompts you for a location
+
+5. The default filename is based on your audio file (e.g., `recording.TextGrid` for `recording.wav`)
+:::
+
+### Auto-Save
+
+Ozen automatically saves a backup copy every 60 seconds to a `.autosave` file (e.g., `recording.TextGrid.autosave`). If Ozen closes unexpectedly, look for this file to recover your work.
+
+### TextGrid File Contents
+
+A TextGrid file contains:
+
+- All annotation tiers (interval and point tiers)
+- All boundaries and their time positions
+- All interval labels
+
+**Example TextGrid content:**
+
+```
+File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 2.451
+tiers? <exists>
+size = 2
+
+item [1]:
+    class = "IntervalTier"
+    name = "words"
+    xmin = 0
+    xmax = 2.451
+    intervals: size = 3
+        intervals [1]:
+            xmin = 0
+            xmax = 0.523
+            text = "hello"
+        intervals [2]:
+            xmin = 0.523
+            xmax = 1.234
+            text = "world"
+        intervals [3]:
+            xmin = 1.234
+            xmax = 2.451
+            text = ""
+```
+
+### Opening TextGrids in Praat
+
+::: {.tutorial-steps}
+1. Open **Praat**
+
+2. Go to **Read > Read from file...**
+
+3. Select your TextGrid file
+
+4. Open the corresponding audio file
+
+5. Select both (Shift+click) and choose **View & Edit**
+
+6. Your annotations appear in Praat's editor
+:::
+
+::: {.callout-tip}
+Keep audio and TextGrid files in the same directory with matching names (e.g., `audio.wav` and `audio.TextGrid`) for easy loading in both Praat and Ozen.
+:::
+
+## Exporting Annotations (TSV)
+
+You can also export annotations as tab-separated values:
+
+::: {.tutorial-steps}
+1. **Create some annotations** if you haven't already
+
+2. **File > Export TSV...**
+
+3. **Choose a location** and filename
+
+4. **Click "Save"**
+:::
+
+This is useful for importing annotation data directly into spreadsheets or analysis scripts.
+
+## Importing TextGrids
+
+You can load existing TextGrid files into Ozen in two ways:
+
+**From the menu:**
+
+::: {.tutorial-steps}
+1. **Load an audio file** first (section 1)
+
+2. **File > Open TextGrid / .mzd...**
+
+3. **Select a TextGrid file**
+
+4. The tiers and annotations appear in Ozen
+:::
+
+**From the command line:**
+
+```bash
+python -m ozen audio.wav annotations.TextGrid
+```
+
+::: {.callout-note}
+The TextGrid must match the audio duration. If durations don't match, some annotations may be truncated or extended.
+:::
+
+## Exporting Data Points (TSV)
+
+TSV (Tab-Separated Values) files are perfect for statistical analysis in R, Python, SPSS, or Excel.
+
+### Full Export
+
+::: {.tutorial-steps}
+1. **Add some data points** (section 5) if you haven't already
+
+2. **File > Export Point Information...**
+
+   ![TSV export menu](../screenshots/tutorial-06-export-tsv.png){.screenshot}
+
+3. **Choose a location** and filename (e.g., `vowel-data.tsv`)
+
+4. **Click "Save"**
+:::
+
+The full export includes all acoustic measurements plus annotation columns. Annotations are looked up at export time, so they always reflect your current labels. The dialog remembers your last export directory.
+
+### Quick Copy to Clipboard
+
+Press **Ctrl+C** (or Cmd+C on macOS) to copy all data points to the clipboard as tab-separated text. This copies only measurements from **visible overlays** -- it respects which overlay checkboxes are currently enabled. The data is sorted by time and ready to paste directly into a spreadsheet.
+
+### TSV File Contents
+
+A TSV file contains one row per data point with columns for:
+
+- **time** -- Time position (seconds)
+- **frequency** -- Frequency where you clicked (Hz)
+- **pitch** -- Fundamental frequency (Hz)
+- **intensity** -- Intensity (dB)
+- **f1, f2, f3, f4** -- Formant frequencies (Hz)
+- **b1, b2, b3, b4** -- Formant bandwidths (Hz)
+- **hnr** -- Harmonics-to-Noise Ratio (dB)
+- **cog** -- Center of Gravity (Hz)
+- **spectral_tilt** -- Spectral tilt (dB/octave)
+- **a1_p0** -- A1-P0 measure
+- **[tier_name]** -- One column per annotation tier (labels at that time)
+
+**Example TSV:**
+
+```
+time	frequency	pitch	intensity	f1	f2	f3	f4	phones	words
+0.234	1500	156	72	678	1234	2890	3654	i	see
+0.567	1200	234	68	543	987	2567	3234	u	two
+0.891	1400	198	71	698	1324	2678	3456	æ	cats
+```
+
+### Analyzing TSV Data
+
+**In R:**
+
+```r
+# Read data
+data <- read.delim("vowel-data.tsv")
+
+# Plot F1 vs F2
+library(ggplot2)
+ggplot(data, aes(x = f2, y = f1, label = phones)) +
+  geom_text() +
+  scale_x_reverse() +
+  scale_y_reverse() +
+  labs(title = "Vowel Space", x = "F2 (Hz)", y = "F1 (Hz)")
+```
+
+**In Python:**
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Read data
+data = pd.read_csv('vowel-data.tsv', sep='\t')
+
+# Plot F1 vs F2
+plt.figure(figsize=(8, 6))
+for i, row in data.iterrows():
+    plt.text(row['f2'], row['f1'], row['phones'])
+plt.gca().invert_xaxis()
+plt.gca().invert_yaxis()
+plt.xlabel('F2 (Hz)')
+plt.ylabel('F1 (Hz)')
+plt.title('Vowel Space')
+plt.show()
+```
+
+**In Excel:**
+
+1. Open Excel
+2. File > Open > Select TSV file
+3. Data imports into columns
+4. Create scatter plot (F1 vs F2)
+5. Add data labels (vowel symbols)
+
+::: {.callout-try}
+**Try this:** Export your data points, open in Excel, and create a simple scatter plot of F1 (y-axis) vs F2 (x-axis). Each point represents a vowel!
+:::
+
+## Importing Data Points (TSV)
+
+You can re-import previously exported data points:
+
+::: {.tutorial-steps}
+1. **Load the same audio file** that you used when creating the data points
+
+2. **File > Import Point Information...**
+
+3. **Select your TSV file**
+
+4. Data points appear on the spectrogram
+:::
+
+Duplicate points (same time and frequency) are automatically skipped during import.
+
+::: {.callout-warning}
+TSV import requires matching audio files. If the audio is different, time positions may not align correctly.
+:::
+
+## Exporting Publication Figures
+
+Ozen can export the current view as a publication-quality figure.
+
+### From the GUI
+
+::: {.tutorial-steps}
+1. Set up your view: zoom to the region of interest, enable the overlays you want to show
+
+2. **File > Export Figure...**
+
+3. Configure the export settings:
+   - **Output path**: PNG, PDF, SVG, or EPS
+   - **Overlays**: which acoustic tracks to include
+   - **Time range**: visible range or custom start/end
+   - **DPI**: resolution (300 for print, 150 for screen)
+   - **Dimensions**: width and height in inches
+   - **Colormap**: spectrogram colormap
+   - **Legend**: add overlay names and value ranges
+   - **Font**: font family for all text
+   - **Title**: optional figure title
+
+4. **Click "Export"**
+:::
+
+### From the Command Line
+
+The offline renderer produces the same figures without launching the GUI:
+
+```bash
+python -m ozen.render audio.wav -o fig.png --overlays pitch,formants --legend
+```
+
+This is useful for batch figure generation, server environments, and scripting. Run `python -m ozen.render --man` for the full manual, or see the key options:
+
+```bash
+python -m ozen.render AUDIO_FILE -o OUTPUT [options]
+
+  --overlays        Comma-separated overlays (pitch, formants, intensity, etc.)
+  --textgrid FILE   TextGrid file for annotation tiers
+  --tiers           Comma-separated tier names to display
+  --points red=FILE Data point sets with colors (name, hex, or float)
+  --legend          Add overlay legend
+  --start/--end     Time range (seconds)
+  --dpi             Resolution (default 150)
+  --width/--height  Dimensions in inches
+  --colormap        Spectrogram colormap
+  --font            Font family
+  --title           Figure title
+  -c/--config       Config file
+  --backend         Acoustic analysis backend
+```
+
+## Printing
+
+Use **File > Print...** (Ctrl+P) to print the current view directly from Ozen.
+
+## Recommended Workflow
+
+For a complete research workflow:
+
+::: {.tutorial-steps}
+1. **Load audio** (section 1)
+
+2. **Create annotations** with multiple tiers (section 4)
+   - Words tier
+   - Phones tier
+   - Any other tiers needed
+
+3. **Save frequently** with Ctrl+S -- Ozen also auto-saves every 60 seconds
+
+4. **Enable acoustic overlays** (section 3)
+   - Pitch, Formants, Intensity
+
+5. **Add data points** at measurement locations (section 5)
+   - Vowel midpoints
+   - Consonant landmarks
+   - Pitch points
+
+6. **Export TextGrid** (File > Save / Save As)
+   - Saves all tiers and labels
+   - Compatible with Praat
+
+7. **Export data points** (File > Export Point Information)
+   - Saves all data points with acoustic measurements
+   - Ready for statistical analysis
+
+8. **Export figures** (File > Export Figure) for papers or presentations
+
+9. **Organize your files:**
+   ```
+   my-project/
+   ├── audio.wav
+   ├── audio.TextGrid
+   ├── data-points.tsv
+   └── figures/
+       └── spectrogram.png
+   ```
+:::
+
+## Batch Processing Multiple Files
+
+For analyzing many files:
+
+::: {.tutorial-steps}
+1. Analyze first file (load, annotate, collect data, export)
+
+2. Open next file (File > Open Audio or Ctrl+O)
+
+3. Repeat annotation and data collection
+
+4. Export each file's TextGrid and TSV
+
+5. Combine all TSV files in R or Python:
+
+**R:**
+```r
+files <- list.files(pattern = "*.tsv")
+data <- do.call(rbind, lapply(files, read.delim))
+```
+
+**Python:**
+```python
+import pandas as pd
+import glob
+
+files = glob.glob("*.tsv")
+data = pd.concat([pd.read_csv(f, sep='\t') for f in files])
+```
+:::
+
+For generating figures in batch, use the command-line renderer:
+
+```bash
+for wav in *.wav; do
+  python -m ozen.render "$wav" -o "${wav%.wav}.png" \
+    --textgrid "${wav%.wav}.TextGrid" \
+    --overlays pitch,formants --legend
+done
+```
+
+## Practice Exercises
+
+1. **Export and re-import a TextGrid**
+   - Create annotations
+   - Save with Ctrl+S
+   - Close and reopen the same audio file
+   - Open the TextGrid (File > Open TextGrid / .mzd)
+   - Verify annotations reappear
+
+2. **Export data points and open in Excel**
+   - Create 3 data points
+   - Export with File > Export Point Information
+   - Open in Excel or LibreOffice Calc
+   - Verify all columns are present
+
+3. **Quick copy to clipboard**
+   - Add data points with Pitch and Formants overlays visible
+   - Press Ctrl+C
+   - Paste into a spreadsheet -- only visible overlay columns appear
+
+4. **Analyze in R or Python** (if you know these languages)
+   - Export TSV with formant data
+   - Plot F1 vs F2
+   - Color-code by vowel label
+
+::: {.callout-try}
+**Challenge:** Create a complete mini-dataset:
+
+1. Load 3 short audio files
+2. Annotate each with a "words" tier and a "phones" tier
+3. Add data points on all vowels
+4. Save 3 TextGrids and export 3 TSVs
+5. Combine TSVs in Excel/R/Python
+6. Plot a vowel space with all data
+:::
+
+## Troubleshooting
+
+**TextGrid won't open in Praat:**
+
+- Ensure the file extension is `.TextGrid` (not `.txt`)
+- Check that the file isn't empty (open in a text editor)
+- Try re-exporting from Ozen with File > Save As
+
+**TSV columns are misaligned in Excel:**
+
+- Ensure file extension is `.tsv` (not `.txt`)
+- When opening in Excel, choose "Tab" as delimiter
+- Or use "Text to Columns" feature after opening
+
+**Imported TextGrid doesn't match audio:**
+
+- Verify audio duration matches TextGrid duration
+- Check that you're importing the correct TextGrid for this audio file
+
+**Data points export is empty:**
+
+- Ensure you've added data points (section 5)
+- Check that acoustic overlays are enabled
+- Verify data points appear visually on the spectrogram
+
+**Export Figure produces blank output:**
+
+- Make sure an audio file is loaded
+- Check that the time range is valid
+
+## What's Next?
+
+Congratulations -- you have completed the Ozen tutorial. You now know how to:
+
+- Load audio files
+- Navigate and explore audio
+- View acoustic features
+- Create multi-tier annotations
+- Collect acoustic measurements
+- Export data for analysis
+- Generate publication figures
+
+### Continue Learning
+
+- **[Features Documentation](../features/overview.html)** -- Deep dive into all features
+- **[Keyboard Shortcuts Reference](../reference/keyboard-shortcuts.html)** -- Speed up your workflow
+- **[Configuration Guide](../reference/configuration.html)** -- Customize default settings
+
+### Get Involved
+
+- **Report bugs**: [GitHub Issues](https://github.com/ucpresearch/ozen/issues)
+- **Request features**: [GitHub Discussions](https://github.com/ucpresearch/ozen/discussions)
+- **Contribute**: [Development Guide](../development/setup.html)
+
+---
+
+**Navigation:**
+[< Previous: Data Collection](05-data-collection.html) | [Tutorial Overview](index.html) | [Features Documentation >](../features/overview.html)

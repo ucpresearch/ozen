@@ -20,6 +20,7 @@ Examples:
 
     # Open with audio and existing TextGrid
     python -m ozen recording.wav annotations.TextGrid
+    python -m ozen recording.wav recording.mzd      # an annotation document
 
     # Open with audio and create tiers
     python -m ozen recording.wav --tiers words,phones
@@ -28,7 +29,10 @@ Examples:
     python -m ozen recording.wav --config myconfig.yaml
 """
 
+import os
 import sys
+import faulthandler
+import logging
 import argparse
 from pathlib import Path
 
@@ -49,6 +53,7 @@ def parse_args():
             - textgrid_file: Path to TextGrid file (optional)
             - tiers: List of tier names to create (optional)
             - config: Path to custom config file (optional)
+            - debug: Print debug messages to stderr
     """
     parser = argparse.ArgumentParser(
         description="Ozen - Audio annotation tool"
@@ -71,6 +76,18 @@ def parse_args():
         "--config", "-c",
         help="Path to custom config file (YAML or JSON)"
     )
+    parser.add_argument(
+        "--review", "-r",
+        metavar="TABLE_OR_FOLDER",
+        help="Review a results table (CSV/TSV, one token per row; see Review mode), "
+             "or a folder holding the table (review.csv / review.tsv, or its only table) "
+             "and the recordings"
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Print debug messages (e.g. audio playback details) to stderr"
+    )
     return parser.parse_args()
 
 
@@ -87,6 +104,21 @@ def main() -> int:
         Exit code from the Qt application (0 for success)
     """
     args = parse_args()
+
+    # On a hard crash (segfault in Qt/PortAudio), dump every thread's
+    # Python traceback to stderr so it can be diagnosed
+    if sys.stderr is not None:
+        faulthandler.enable(all_threads=True)
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.debug else logging.WARNING,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    if args.debug:
+        # Keep third-party chatter out of Ozen's debug output
+        for name in ("matplotlib", "PIL", "numba"):
+            logging.getLogger(name).setLevel(logging.WARNING)
 
     # Load custom config if specified (must happen before MainWindow is created)
     if args.config:
@@ -123,7 +155,7 @@ def main() -> int:
             # Handle TextGrid file if provided - this overrides default tiers
             if args.textgrid_file:
                 textgrid_path = Path(args.textgrid_file)
-                if textgrid_path.suffix.lower() in ('.textgrid', '.txt'):
+                if textgrid_path.suffix.lower() in ('.textgrid', '.txt', '.mzd', '.gz'):
                     # setup_textgrid_from_path handles both existing files
                     # and prompting to create new ones
                     window.setup_textgrid_from_path(args.textgrid_file, tier_names)
@@ -132,8 +164,22 @@ def main() -> int:
         # Defer file loading until after the Qt event loop starts
         # This ensures the window is fully initialized and visible
         QTimer.singleShot(100, load_files)
+    if args.review:
+        # After the audio, so a table without an audio column reviews it
+        QTimer.singleShot(300, lambda: window.open_review_table(args.review))
 
-    return app.exec()
+    rc = app.exec()
+
+    # Leave without interpreter teardown.  PyQt's exit cleanup walks
+    # every wrapper it still tracks and intermittently segfaults on a
+    # stale one (sip_api_get_address from cleanup_qobject), with or
+    # without playback or the mirror.  Everything that must persist was
+    # handled in MainWindow.closeEvent (saves, subprocess pool, temp
+    # files), and QSettings writes happen as values are set.
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(rc)
 
 
 if __name__ == "__main__":

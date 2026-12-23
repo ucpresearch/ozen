@@ -1,0 +1,373 @@
+[
+  {
+    "name": "main-interface-empty",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [],
+    "clip": null,
+    "capture": "window",
+    "description": "Empty Ozen interface on launch"
+  },
+  {
+    "name": "main-interface-loaded",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 1000}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Audio loaded with waveform and spectrogram"
+  },
+  {
+    "name": "overlays-pitch-formants",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Spectrogram with pitch and formant overlays"
+  },
+  {
+    "name": "overlays-all",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants", "intensity", "cog", "hnr"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Spectrogram with all acoustic overlays enabled"
+  },
+  {
+    "name": "annotations-textgrid-loaded",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "TextGrid loaded with word and vowel tiers"
+  },
+  {
+    "name": "feature-amp-slider",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "setAmp", "value": 1.5},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": {"x": 400, "y": 22, "width": 500, "height": 40},
+    "capture": "window",
+    "description": "Toolbar showing playback amplification slider"
+  },
+  {
+    "name": "tutorial-01-empty-interface",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [],
+    "clip": null,
+    "capture": "window",
+    "description": "Empty interface before loading audio"
+  },
+  {
+    "name": "tutorial-01-audio-loaded",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Audio file loaded with waveform and spectrogram visible"
+  },
+  {
+    "name": "tutorial-02-cursor-placement",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "setCursor", "time": 0.75},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Cursor placed on the spectrogram at a specific time"
+  },
+  {
+    "name": "tutorial-02-selection",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "setSelection", "start": 0.606, "end": 0.861},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Region selected on the spectrogram with blue highlight"
+  },
+  {
+    "name": "tutorial-02-zoom-demo",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.65, "end": 0.95},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Zoomed into a short region showing fine detail"
+  },
+  {
+    "name": "tutorial-02-values-panel",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Interface with overlays showing measurement values"
+  },
+  {
+    "name": "tutorial-03-overlay-checkboxes",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 300}
+    ],
+    "clip": {"x": 690, "y": 690, "width": 420, "height": 90},
+    "capture": "window",
+    "description": "Overlay toggle checkboxes in the control panel"
+  },
+  {
+    "name": "tutorial-03-pitch-overlay",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Spectrogram with pitch overlay only"
+  },
+  {
+    "name": "tutorial-03-formant-overlay",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Spectrogram with pitch and formant overlays"
+  },
+  {
+    "name": "intensity-overlay",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["intensity"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Spectrogram with intensity overlay"
+  },
+  {
+    "name": "tutorial-03-all-overlays",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants", "intensity", "cog", "hnr"]},
+      {"type": "wait", "ms": 500},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "All acoustic overlays enabled"
+  },
+  {
+    "name": "tutorial-04-multitiered",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Multi-tier TextGrid annotation"
+  },
+  {
+    "name": "tutorial-04-add-tier",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 300}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Interface ready to add annotation tiers"
+  },
+  {
+    "name": "tutorial-04-add-boundary",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.6, "end": 1.1},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Zoomed view showing annotation boundaries"
+  },
+  {
+    "name": "tutorial-04-edit-label",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.6, "end": 1.1},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Editing an interval label"
+  },
+  {
+    "name": "tutorial-04-boundary-menu",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.6, "end": 1.1},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Boundary context menu"
+  },
+  {
+    "name": "tutorial-05-add-datapoint",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "addDataPoint", "time": 0.75, "frequency": 2300},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Data point added on spectrogram"
+  },
+  {
+    "name": "tutorial-05-datapoint-values",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "addDataPoint", "time": 0.28, "frequency": 1200},
+      {"type": "addDataPoint", "time": 0.75, "frequency": 2300},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Data points with acoustic values visible"
+  },
+  {
+    "name": "tutorial-05-multiple-datapoints",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "addDataPoint", "time": 0.28, "frequency": 1200},
+      {"type": "addDataPoint", "time": 0.75, "frequency": 2300},
+      {"type": "addDataPoint", "time": 1.3, "frequency": 1700},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Multiple data points on vowel positions"
+  },
+  {
+    "name": "tutorial-06-export-textgrid",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "loadTextGrid", "file": "scripts/screenshots/demo/one_two_three_four_five.TextGrid"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Interface with TextGrid loaded ready for export"
+  },
+  {
+    "name": "tutorial-06-export-tsv",
+    "viewport": {"width": 1280, "height": 800},
+    "actions": [
+      {"type": "loadAudio", "file": "scripts/screenshots/demo/one_two_three_four_five.wav"},
+      {"type": "zoom", "start": 0.0, "end": 1.632},
+      {"type": "showOverlays", "overlays": ["pitch", "formants"]},
+      {"type": "wait", "ms": 500},
+      {"type": "addDataPoint", "time": 0.28, "frequency": 1200},
+      {"type": "addDataPoint", "time": 0.75, "frequency": 2300},
+      {"type": "wait", "ms": 200}
+    ],
+    "clip": null,
+    "capture": "window",
+    "description": "Data points ready for TSV export"
+  }
+]

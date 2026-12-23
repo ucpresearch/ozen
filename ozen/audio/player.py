@@ -12,6 +12,7 @@ sounddevice library (Python bindings for PortAudio). It supports:
 from __future__ import annotations
 
 from typing import Optional, Callable
+import logging
 import threading
 import time
 
@@ -20,6 +21,33 @@ import sounddevice as sd
 
 from .loader import AudioData
 from ..config import config
+
+log = logging.getLogger(__name__)
+
+
+def _describe_output_device() -> str:
+    """Name, host API and index of the output device sd.play() will use."""
+    try:
+        idx = sd.default.device[1]
+        info = sd.query_devices(idx, 'output')
+        hostapi = sd.query_hostapis(info['hostapi'])['name']
+        return f"{info['name']!r} [{hostapi}, #{info['index']}]"
+    except Exception as e:
+        return f"<unknown: {e}>"
+
+
+def _describe_system_sink() -> str:
+    """The sound server's default output (Linux), where ALSA 'default' goes."""
+    import shutil
+    import subprocess
+    if not shutil.which("pactl"):
+        return "n/a"
+    try:
+        out = subprocess.run(["pactl", "get-default-sink"], capture_output=True,
+                             text=True, timeout=1.0)
+        return out.stdout.strip() or "?"
+    except Exception as e:
+        return f"<unknown: {e}>"
 
 
 class AudioPlayer:
@@ -47,6 +75,10 @@ class AudioPlayer:
         self._end_time: float = 0.0    # End of playback region (seconds)
         self._playback_started_at: float = 0.0  # Wall clock time when playback started
         self._playback_offset: float = 0.0  # Position offset when playback started
+        self._gain: float = 1.0  # Playback amplitude gain
+        # Silence played before each playback so outputs that wake up
+        # slowly (HDMI/DisplayPort monitors) don't swallow the start
+        self.lead_in_enabled: bool = False
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
@@ -54,6 +86,15 @@ class AudioPlayer:
         # User-provided callbacks for playback events
         self._on_position_changed: Callable[[float], None] | None = None
         self._on_playback_finished: Callable[[], None] | None = None
+
+    @property
+    def gain(self) -> float:
+        """Playback amplitude gain (1.0 = unity)."""
+        return self._gain
+
+    @gain.setter
+    def gain(self, value: float):
+        self._gain = max(0.0, value)
 
     def set_audio_data(self, audio_data: AudioData):
         """Set the audio data to play."""
@@ -86,8 +127,9 @@ class AudioPlayer:
             return 0.0
         if not self._is_playing:
             return self._playback_offset
-        # Calculate position based on wall clock time
-        elapsed = time.time() - self._playback_started_at
+        # Calculate position based on wall clock time (negative during
+        # the lead-in silence: hold the cursor at the start)
+        elapsed = max(0.0, time.time() - self._playback_started_at)
         pos = self._playback_offset + elapsed
         # Clamp to region bounds
         return min(pos, self._end_time)
@@ -124,8 +166,13 @@ class AudioPlayer:
         else:
             self._end_time = duration
 
+        lead_in = (config['playback'].get('lead_in', 0.0)
+                   if self.lead_in_enabled else 0.0)
+
         self._playback_offset = self._start_time
-        self._playback_started_at = time.time()
+        # During a lead-in the clock starts only once the audio does,
+        # so the cursor (and a pause) stays at the start meanwhile
+        self._playback_started_at = float('inf') if lead_in > 0 else time.time()
         self._is_playing = True
         self._stop_event.clear()
 
@@ -138,7 +185,9 @@ class AudioPlayer:
         if samples.ndim == 1:
             # Mono - duplicate to stereo for macOS compatibility
             samples = np.column_stack([samples, samples])
-        # Ensure contiguous float32 array
+        # Apply playback gain and ensure contiguous float32 array
+        if self._gain != 1.0:
+            samples = samples * self._gain
         samples = np.ascontiguousarray(samples, dtype=np.float32)
 
         # Pad with silence to prevent audio cutoff
@@ -149,8 +198,38 @@ class AudioPlayer:
             silence = np.zeros((silence_frames, samples.shape[1]), dtype=np.float32)
             samples = np.vstack([samples, silence])
 
+        def wait_for_stream() -> bool:
+            """Wait for the current sd.play() to end; True if stop requested."""
+            while not self._stop_event.is_set():
+                try:
+                    stream = sd.get_stream()
+                    if stream is None or not stream.active:
+                        return False
+                except Exception:
+                    log.warning("Playback stream check failed", exc_info=True)
+                    return False
+                time.sleep(0.01)
+            return True
+
         def playback_thread():
+            ended = "finished"
+            thread_started = time.time()
             try:
+                if lead_in > 0:
+                    log.debug("lead-in: %.3fs of silence", lead_in)
+                    sd.play(np.zeros((int(lead_in * sr), samples.shape[1]),
+                                     dtype=np.float32), sr)
+                    if wait_for_stream():
+                        ended = "stopped during lead-in"
+                        return
+                    self._playback_started_at = time.time()
+                if log.isEnabledFor(logging.DEBUG):
+                    log.debug("play %.3f-%.3fs: %d frames, %d ch, %d Hz, "
+                              "gain %.2f -> %s (system default sink: %s)",
+                              self._start_time, self._end_time,
+                              samples.shape[0], samples.shape[1], sr,
+                              self._gain, _describe_output_device(),
+                              _describe_system_sink())
                 sd.play(samples, sr)
                 # Poll for completion or stop request instead of sd.wait()
                 # so that sd.stop() is only ever called from this thread
@@ -160,15 +239,30 @@ class AudioPlayer:
                         if stream is None or not stream.active:
                             break
                     except Exception:
+                        log.warning("Playback stream check failed",
+                                    exc_info=True)
+                        ended = "error"
                         break
                     time.sleep(0.01)
+                else:
+                    ended = "stopped"
             except Exception:
-                pass
+                log.warning("Audio playback failed (output device %s)",
+                            _describe_output_device(), exc_info=True)
+                ended = "error"
             finally:
                 try:
                     sd.stop()
                 except Exception:
-                    pass
+                    log.warning("sd.stop() failed", exc_info=True)
+                if log.isEnabledFor(logging.DEBUG):
+                    try:
+                        status = sd.get_status()
+                    except Exception:
+                        status = "?"
+                    log.debug("playback %s after %.3fs (status: %s)", ended,
+                              time.time() - thread_started,
+                              status or "ok")
                 with self._lock:
                     if self._is_playing:  # Only if not manually stopped
                         self._is_playing = False

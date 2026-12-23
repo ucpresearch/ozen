@@ -1,0 +1,28 @@
+format: "aligner-doc/1"
+recording: "interview3"
+audio: "interview3.wav"
+language: "en-us"
+times: "given"
+utterances:
+  - speaker: "A"
+    text: "the cat on"
+    start: 0.195
+    end: 2.4
+    words:
+      - word: "the"
+        pron: ["dh ah", "dh iy"]
+      - word: "cat"
+        pron: ["k ae t"]
+        start: 0.81
+        end: 1.18
+        phones:
+          - {phone: "k"}
+          - {phone: "ae", start: 0.9}
+          - {phone: "t"}
+      - word: "on"
+        pron: ["aa n", "ao n"]
+        start: 1.5
+        times: "aligned"
+        phones:
+          - {phone: "aa"}
+          - {phone: "n", end: 1.71, end_by: "ratified"}

@@ -87,6 +87,96 @@ def test_textgrid_short_format():
         os.unlink(path)
 
 
+def test_textgrid_long_format_unnumbered_items():
+    """Praat accepts `item []:` / `intervals []:` without indices (some
+    scripts write them that way) and numbers in scientific notation."""
+    content = '''File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 2
+tiers? <exists>
+size = 2
+item []:
+    item []:
+        class = "IntervalTier"
+        name = "phones"
+        xmin = 0
+        xmax = 2
+        intervals: size = 2
+        intervals []:
+            xmin = 0.0
+            xmax = 1e-1
+            text = ""
+        intervals []:
+            xmin = 1e-1
+            xmax = 2
+            text = "a"
+    item []:
+        class = "IntervalTier"
+        name = "words"
+        xmin = 0
+        xmax = 2
+        intervals: size = 1
+        intervals []:
+            xmin = 0
+            xmax = 2
+            text = "word"
+'''
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.TextGrid', delete=False) as f:
+        f.write(content)
+        path = f.name
+
+    try:
+        read_back = read_textgrid(path)
+        assert read_back.num_tiers == 2
+        phones = read_back.get_tier(0)
+        assert phones.name == "phones"
+        intervals = phones.get_intervals()
+        assert len(intervals) == 2
+        assert abs(intervals[0].end - 0.1) < 1e-12
+        assert intervals[1].text == "a"
+        assert read_back.get_tier(1).get_intervals()[0].text == "word"
+    finally:
+        os.unlink(path)
+
+
+def test_textgrid_unreadable_layout_raises():
+    """A TextGrid whose tiers can't be parsed must fail loudly, not load empty."""
+    content = '''File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 2
+tiers? <exists>
+size = 1
+item [x]:
+    item [one]:
+        class = "IntervalTier"
+        name = "phones"
+        xmin = 0
+        xmax = 2
+        intervals: size = 1
+        intervals [1]:
+            xmin = 0
+            xmax = 2
+            text = "a"
+'''
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.TextGrid', delete=False) as f:
+        f.write(content)
+        path = f.name
+
+    try:
+        try:
+            read_textgrid(path)
+        except ValueError as e:
+            assert "interval tier" in str(e)
+        else:
+            raise AssertionError("expected ValueError")
+    finally:
+        os.unlink(path)
+
+
 def test_tsv_roundtrip():
     """Test TSV round-trip."""
     annotations = AnnotationSet(duration=5.0)

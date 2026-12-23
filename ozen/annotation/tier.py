@@ -40,6 +40,17 @@ class Tier:
         self._boundaries: list[float] = []
         # Labels for each interval (len = len(boundaries) + 1)
         self._labels: list[str] = [""]
+        #: A tier drawn from a .mzd document (``ozen.mzd.edit.DocTier``: its
+        #: kind, and each interval's document path and whether it is a gap)
+        self.mzd = None
+
+    @classmethod
+    def from_intervals(cls, name: str, intervals: list[tuple[float, float, str]]) -> 'Tier':
+        """A tier from contiguous ``(start, end, text)`` intervals (at least one)."""
+        tier = cls(name, intervals[0][0], intervals[-1][1])
+        tier._boundaries = [iv[0] for iv in intervals[1:]]
+        tier._labels = [iv[2] for iv in intervals]
+        return tier
 
     @property
     def start_time(self) -> float:
@@ -211,6 +222,92 @@ class Tier:
         self._boundaries.clear()
         self._labels = [""]
 
+    def remove_boundaries_in(self, t1: float, t2: float) -> list[tuple[float, str]]:
+        """Drop every boundary in ``[t1, t2)``.
+
+        Returns ``(time, label_to_the_right)`` pairs for each dropped
+        boundary, in original time order, so an undo path can
+        re-insert them and restore the right-hand label.
+
+        The semantics match repeated ``remove_boundary`` calls: when
+        boundary at index ``i`` is dropped, ``_labels[i + 1]`` is
+        dropped with it (the merged interval keeps the left label).
+        """
+        dropped: list[tuple[float, str]] = []
+        # Walk highest-to-lowest so popping doesn't shift indices we
+        # haven't visited yet.  Build the (time, label_after) records
+        # in reverse, then flip to time order before returning.
+        for idx in range(len(self._boundaries) - 1, -1, -1):
+            b = self._boundaries[idx]
+            if t1 <= b < t2:
+                label_after = self._labels[idx + 1]
+                self._boundaries.pop(idx)
+                self._labels.pop(idx + 1)
+                dropped.append((b, label_after))
+        dropped.reverse()
+        return dropped
+
+    def shift_boundaries_after(self, t: float, delta: float) -> None:
+        """Shift every boundary whose time is strictly ``> t`` by ``delta``.
+
+        Negative ``delta`` is the cut case (compaction); positive is
+        the paste case (making room).  Strict ``>`` matters for paste:
+        a boundary at exactly ``t`` is the dividing line for the
+        insertion and must stay put.  For cut, ``remove_boundaries_in``
+        has already dropped any boundary at ``t1`` so the strictness
+        doesn't matter on that path.
+
+        Also updates ``_end_time`` so the tier's apparent duration
+        reflects the shift — without this, the editor's x-range and
+        TextGrid export still report the pre-shift end.
+        """
+        if delta == 0.0:
+            return
+        for i, b in enumerate(self._boundaries):
+            if b > t:
+                self._boundaries[i] = b + delta
+        if t < self._end_time:
+            self._end_time = self._end_time + delta
+
+    def snapshot(self) -> tuple:
+        """The boundaries, labels and time range, for ``restore`` (paste undo)."""
+        return (list(self._boundaries), list(self._labels), self._start_time, self._end_time)
+
+    def restore(self, snap: tuple) -> None:
+        """Back to a ``snapshot``."""
+        b, labels, start, end = snap
+        self._boundaries = list(b)
+        self._labels = list(labels)
+        self._start_time = start
+        self._end_time = end
+
+    def insert_boundaries_at(self, t: float, rel_boundaries: list[tuple[float, str]]) -> None:
+        """Insert clipboard boundaries at absolute time ``t``.
+
+        ``rel_boundaries`` is a list of ``(relative_time, label_to_the_right)``
+        pairs, where ``relative_time`` is the offset within the
+        clipboard (0 = clipboard start).  The caller MUST have already
+        called ``shift_boundaries_after(t, +clip_duration)`` so there
+        is room for these inserts.
+
+        The interval at ``t`` keeps its existing left label; clipboard
+        labels stitch onto its right.  This means the rightmost
+        clipboard label (the one after the last clipboard boundary)
+        becomes the label of the post-paste interval.
+        """
+        if not rel_boundaries:
+            return
+        for rel_t, label_after in rel_boundaries:
+            abs_t = t + rel_t
+            if abs_t <= self._start_time or abs_t >= self._end_time:
+                continue
+            idx = bisect.bisect_left(self._boundaries, abs_t)
+            self._boundaries.insert(idx, abs_t)
+            # Push the clipboard label as the new right-hand label;
+            # the old right-hand label of the split interval slides
+            # one slot further right.
+            self._labels.insert(idx + 1, label_after)
+
 
 class AnnotationSet:
     """A collection of annotation tiers."""
@@ -221,6 +318,13 @@ class AnnotationSet:
         self._duration = duration
         self._tiers: list[Tier] = []
         self._active_tier_index: int = 0
+
+    @classmethod
+    def from_tiers(cls, tiers: list[Tier], duration: float) -> 'AnnotationSet':
+        """A set of ready-made tiers (a .mzd document's: not limited to MAX_TIERS)."""
+        s = cls(duration)
+        s._tiers = list(tiers)
+        return s
 
     @property
     def duration(self) -> float:

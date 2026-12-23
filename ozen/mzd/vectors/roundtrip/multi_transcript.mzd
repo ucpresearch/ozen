@@ -1,0 +1,25 @@
+format: "aligner-doc/1"
+recording: "multi"
+audio: "multi.wav"
+times: "given"
+utterances:
+  - speaker: "Interviewer"
+    text: "so where did you grow up"
+    start: 0.2
+    end: 1.9
+  - speaker: "Speaker"
+    text: "um in Columbus"
+    start: 1.7
+    end: 3.4
+  - speaker: "Interviewer"
+    text: "mm-hm"
+    start: 3.1
+    end: 3.5
+  - speaker: "Notes"
+    text: "door closes"
+    start: 3.3
+    end: 3.8
+  - speaker: "Speaker"
+    text: "the cat on the west side"
+    start: 3.9
+    end: 6.2

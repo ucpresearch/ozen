@@ -1,0 +1,75 @@
+format: "aligner-doc/1"
+recording: "multi"
+audio: "multi.wav"
+duration: 7
+aligned_speaker: "Speaker"
+times: "aligned"
+utterances:
+  - speaker: "Interviewer"
+    text: "so where did you grow up"
+    start: 0.2
+    end: 1.9
+    times: "given"
+  - speaker: "Speaker"
+    text: "um in Columbus"
+    start: 1.7
+    end: 3.4
+    times: "given"
+  - speaker: "Interviewer"
+    text: "mm-hm"
+    start: 3.1
+    end: 3.5
+    times: "given"
+  - speaker: "Notes"
+    text: "door closes"
+    start: 3.3
+    end: 3.8
+    times: "given"
+  - speaker: "Speaker"
+    text: "the cat and film"
+    start: 3.9
+    end: 6.2
+    times: "given"
+    words:
+      - word: "the"
+        pron: ["dh ah", "dh iy"]
+        pron_used: 1
+        start: 4
+        end: 4.3
+        phones:
+          - {phone: "dh", start: 4, end: 4.1}
+          - {phone: "iy", start: 4.1, end: 4.3}
+      - word: "cat"
+        pron: ["k ae t"]
+        start: 4.5
+        end: 4.95
+        slots: "k ae _ t"
+        phones:
+          - {phone: "k", start: 4.5, end: 4.6}
+          - {phone: "ae", start: 4.6, end: 4.9}
+          - {phone: "ah", by: "aligner", start: 4.9, end: 4.93}
+          - {phone: "d", by: "person", start: 4.93, end: 4.95}
+      - word: "and"
+        pron: ["ah n d"]
+        form_from: "rule"
+        form_rules: ["d -> 0 / N _ ]"]
+        start: 5.1
+        end: 5.6
+        phones:
+          - {phone: "ah", start: 5.1, end: 5.3}
+          - {phone: "n", start: 5.3, end: 5.6}
+          - {phone: "d", deleted: "rule"}
+      - word: "film"
+        pron: ["f ih l m"]
+        start: 5.6
+        end: 6.1
+        slots: "f ih l _ m"
+        phones:
+          - {phone: "f", start: 5.6, end: 5.7}
+          - {phone: "ih", start: 5.7, end: 5.8}
+          - {phone: "l", deleted: "person"}
+          - {phone: "ah", by: "person", start: 5.8, end: 5.95}
+          - {phone: "m", start: 5.95, end: 6.1}
+    nonspeech:
+      - {kind: "silence", start: 4.3, end: 4.5}
+      - {kind: "filler", phone: "ns", start: 4.95, end: 5.1}

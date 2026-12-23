@@ -166,6 +166,10 @@ class WaveformWidget(pg.GraphicsLayoutWidget):
         self._cursor_line.setPos(time)
         self.cursor_moved.emit(time)
 
+    def get_cursor_position(self) -> float:
+        """Return the current cursor time."""
+        return self._cursor_time
+
     def set_selection(self, start: float, end: float):
         """Set the selection region."""
         self._selection_start = min(start, end)
@@ -332,8 +336,9 @@ class WaveformWidget(pg.GraphicsLayoutWidget):
 
         # Vertical scroll = zoom only (slower zoom), centered on mouse position
         if delta_y != 0 and delta_x == 0:
-            # Don't zoom in past 10ms view
-            if delta_y > 0 and x_range <= 0.01:
+            min_view = config['analysis']['min_view_duration']
+            # Don't zoom in past the configured minimum view width.
+            if delta_y > 0 and x_range <= min_view:
                 ev.accept()
                 return
 
@@ -353,7 +358,7 @@ class WaveformWidget(pg.GraphicsLayoutWidget):
             # Calculate new range keeping mouse position fixed
             # mouse_x should be at the same relative position after zoom
             left_frac = (mouse_x - x_min) / x_range
-            new_range = max(x_range * factor, 0.01)
+            new_range = max(x_range * factor, min_view)
 
             new_min = mouse_x - left_frac * new_range
             new_max = mouse_x + (1 - left_frac) * new_range

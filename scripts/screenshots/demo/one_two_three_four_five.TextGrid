@@ -1,0 +1,92 @@
+File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 1.632
+tiers? <exists>
+size = 2
+item []:
+    item [1]:
+        class = "IntervalTier"
+        name = "words"
+        xmin = 0
+        xmax = 1.632
+        intervals: size = 7
+        intervals [1]:
+            xmin = 0
+            xmax = 0.081
+            text = ""
+        intervals [2]:
+            xmin = 0.081
+            xmax = 0.416
+            text = "one"
+        intervals [3]:
+            xmin = 0.416
+            xmax = 0.606
+            text = "two"
+        intervals [4]:
+            xmin = 0.606
+            xmax = 0.861
+            text = "three"
+        intervals [5]:
+            xmin = 0.861
+            xmax = 1.0935
+            text = "four"
+        intervals [6]:
+            xmin = 1.0935
+            xmax = 1.471
+            text = "five"
+        intervals [7]:
+            xmin = 1.471
+            xmax = 1.632
+            text = ""
+    item [2]:
+        class = "IntervalTier"
+        name = "vowels"
+        xmin = 0
+        xmax = 1.632
+        intervals: size = 11
+        intervals [1]:
+            xmin = 0
+            xmax = 0.2047
+            text = ""
+        intervals [2]:
+            xmin = 0.2047
+            xmax = 0.345
+            text = "ʌ"
+        intervals [3]:
+            xmin = 0.345
+            xmax = 0.4947
+            text = ""
+        intervals [4]:
+            xmin = 0.4947
+            xmax = 0.558
+            text = "u"
+        intervals [5]:
+            xmin = 0.558
+            xmax = 0.706
+            text = ""
+        intervals [6]:
+            xmin = 0.706
+            xmax = 0.805
+            text = "i"
+        intervals [7]:
+            xmin = 0.805
+            xmax = 0.9497
+            text = ""
+        intervals [8]:
+            xmin = 0.9497
+            xmax = 1.035
+            text = "ɔ"
+        intervals [9]:
+            xmin = 1.035
+            xmax = 1.2235
+            text = ""
+        intervals [10]:
+            xmin = 1.2235
+            xmax = 1.383
+            text = "aɪ"
+        intervals [11]:
+            xmin = 1.383
+            xmax = 1.632
+            text = ""

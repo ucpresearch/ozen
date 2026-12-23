@@ -1,0 +1,229 @@
+---
+title: "Features Overview"
+subtitle: "Complete guide to Ozen capabilities"
+---
+
+## Introduction
+
+Ozen is a desktop tool for acoustic analysis and
+annotation. This page provides an overview of all major features with
+links to detailed documentation.
+
+## Core Features
+
+### Audio Loading
+
+**Load audio files:**
+
+- Open audio files (WAV, FLAC, MP3, OGG, Opus, AIFF) via **File > Open Audio...** or command line
+- Open with TextGrid: `python -m ozen audio.wav annotations.TextGrid`
+
+**See:** [Getting Started Guide](../getting-started.html#loading-your-first-audio-file)
+
+### Visualization
+
+**Waveform Display:**
+
+- Amplitude visualization
+- Synchronized with spectrogram
+- Responsive to zoom and pan
+- Downsampling for long file processing (until zoom)
+
+**Spectrogram Display:**
+
+- Praat-style grayscale spectrogram
+- Adjustable frequency range
+- Dynamic resolution enhancement when zoomed
+- Cached rendering for smooth performance
+
+**See:** [Spectrogram Documentation](spectrogram.html) | [Waveform Documentation](waveform.html)
+
+![Main interface](../screenshots/main-interface-loaded.png){.screenshot}
+
+### Acoustic Analysis
+
+Ozen provides acoustic measurements using Praat-compatible algorithms via praatfan:
+
+**Available overlays:**
+
+| Feature | Description |
+|---------|-------------|
+| **Pitch (F0)** | Fundamental frequency tracking |
+| **Formants (F1-F4)** | Resonance frequencies |
+| **Intensity** | Sound pressure level |
+| **HNR** | Harmonics-to-Noise Ratio |
+| **CoG** | Spectral Center of Gravity |
+| **Spectral Tilt** | High/low frequency balance |
+| **A1-P0** | Harmonic amplitude measure |
+| **Nasal Murmur** | Low-frequency energy ratio |
+
+**See:** [Acoustic Overlays Documentation](acoustic-overlays.html) | [Tutorial: Acoustic Analysis](../tutorial/03-acoustic-analysis.html)
+
+![Spectrogram with all acoustic overlays](../screenshots/overlays-all.png){.screenshot}
+
+### Annotations
+
+**Multi-tier TextGrid-compatible annotation system:**
+
+- Create up to 5 annotation tiers
+- Add, move, and remove boundaries
+- Edit interval labels with keyboard shortcuts
+- Full Praat TextGrid import/export (both short and long formats)
+
+**Efficient workflow:**
+
+- Double-click to add boundaries
+- Right-click context menus
+- Keyboard shortcuts for tier selection (1-5 keys)
+- Unified undo (Ctrl+Z / Cmd+Z)
+
+**See:** [Annotations Documentation](annotations.html) | [Tutorial: Annotations](../tutorial/04-annotations.html)
+
+![Annotation tiers](../screenshots/annotations-textgrid-loaded.png){.screenshot}
+
+### Data Points
+
+**Point-and-click acoustic measurement collection:**
+
+Data points allow collecting comprehensive acoustic measurements at specific time/frequency locations:
+
+**Features:**
+
+- Double-click on spectrogram to add points
+- Automatic capture of all acoustic values (F0, F1-F4, intensity, HNR, etc.)
+- Inherits labels from ALL annotation tiers at that time
+- Drag to adjust position
+- Export to TSV for statistical analysis
+- Import TSV to restore data points
+
+**See:** [Data Points Documentation](data-points.html) | [Tutorial: Data Collection](../tutorial/05-data-collection.html)
+
+### Audio Playback
+
+**Flexible playback controls:**
+
+- Play selected region (green play button or toolbar Play)
+- Play from cursor to end
+- Real-time cursor tracking during playback
+- Pause and resume
+- Stop and deselect (Escape key)
+- Playback amplification slider (0–3x)
+
+**See:** [Audio Playback Documentation](audio-playback.html)
+
+
+## Advanced Features
+
+### Long Audio Handling {#long-audio-handling}
+
+**For files >60 seconds:**
+
+Ozen uses an intelligent on-demand analysis strategy to keep the UI responsive:
+
+1. **On load**: Waveform displays immediately, spectrogram shows "Zoom in for spectrogram"
+2. **When zoomed**: Analysis runs for visible window only (≤60s)
+3. **On-demand**: Results update automatically as you pan/zoom
+4. **Debounced**: 200ms delay prevents excessive recomputation
+
+This allows working with arbitrarily long recordings while maintaining responsive UI.
+
+**See:** [Getting Started: Troubleshooting](../getting-started.html#long-audio-files-show-zoom-in-for-spectrogram)
+
+### Multiple Backends
+
+Choose from multiple acoustic analysis backends:
+
+| Backend | License | Speed |
+|---------|---------|-------|
+| Praatfan (slow) | MIT | Baseline (pure Python) |
+| Praatfan (fast) | MIT | ~10x faster (Rust) |
+| Praatfan (GPL) | GPL | ~10x faster (Rust, Praat-compatible) |
+| Praat | GPL | Reference (via Parselmouth) |
+
+Switch backends via the Backend dropdown in the control panel or `analysis.acoustic_backend` in config.
+
+### Configuration
+
+**Customize via `ozen.yaml`:**
+
+```yaml
+colors:
+  pitch: [0, 0, 255, 255]
+  formant_color: [255, 0, 0, 255]
+
+pitch:
+  display_floor: 50
+  display_ceiling: 400
+
+formant_presets:
+  female:
+    max_formant: 5500
+  male:
+    max_formant: 5000
+
+annotation:
+  default_tiers: ['words', 'phones']
+```
+
+**See:** [Configuration Reference](../reference/configuration.html)
+
+### Unified Undo and Redo
+
+**Single undo / redo history for all editable operations:**
+
+- Adding/removing/moving boundaries
+- Editing interval labels
+- Adding/removing/moving data points
+- Audio cut / paste
+- Chronological order across all operation types
+
+**Keyboard shortcuts:** <kbd>Ctrl+Z</kbd> undo, <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd> redo (Cmd on Mac)
+
+**See:** [Tutorial: Annotations](../tutorial/04-annotations.html#undo-and-redo)
+
+### Offline Rendering
+
+Generate publication-quality spectrogram figures from the command line:
+
+```bash
+python -m ozen.render recording.wav -o fig.png --overlays pitch,formants --legend
+```
+
+Supports PNG, PDF, SVG, EPS output with all 8 acoustic overlays, TextGrid tiers, and data point sets.
+
+## File Format Support
+
+### Import Formats
+
+| Format | Extension | Notes |
+|--------|-----------|-------|
+| Audio | `.wav`, `.flac`, `.mp3`, `.ogg`, `.opus`, `.aiff` | Via soundfile |
+| TextGrid | `.TextGrid` | Both short and long formats |
+| Data Points | `.tsv` | Tab-separated values |
+| Configuration | `.yaml`, `.json` | App configuration |
+
+### Export Formats
+
+| Format | Content | Use Case |
+|--------|---------|----------|
+| TextGrid | Annotations (all tiers) | Praat, R, Python |
+| TSV | Data points + acoustic values | Statistical analysis |
+| PNG/PDF/SVG | Publication figures | Papers, presentations |
+
+## Next Steps
+
+**New users:**
+
+- [Getting Started Guide](../getting-started.html) — Installation and first use
+- [Complete Tutorial](../tutorial/index.html) — Guided walkthrough
+
+**Specific features:**
+
+- [Spectrogram](spectrogram.html) — Visualization details
+- [Annotations](annotations.html) — TextGrid workflow
+- [Data Points](data-points.html) — Measurement collection
+
+**Reference:**
+
+- [Keyboard Shortcuts](../reference/keyboard-shortcuts.html) — All shortcuts
+- [Configuration](../reference/configuration.html) — Customization options

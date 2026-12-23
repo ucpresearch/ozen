@@ -1,0 +1,69 @@
+format: "aligner-doc/1"
+recording: "fused"
+audio: "fused.wav"
+duration: 2.5
+language: "en-us"
+times: "aligned"
+substates: "kept"
+run: {from: "aligner-alignment/1", edge_silence: "true", task: "loose"}
+utterances:
+  - text: "did you in need"
+    start: 0.1
+    end: 1
+    times: "given"
+    words:
+      - word: "did"
+        pron: ["d ih d"]
+        form_from: "bigram+fused"
+        start: 0.1
+        end: 0.3
+        phones:
+          - {phone: "d", start: 0.1, end: 0.2, substates: [1, 1, 1]}
+          - {phone: "ih", start: 0.2, end: 0.3, substates: [1, 1, 1]}
+          - {phone: "d", deleted: "rule", into: "next", substates: [0, 0, 0]}
+      - word: "you"
+        pron: ["y uw"]
+        form_from: "bigram+fused"
+        start: 0.3
+        end: 0.7
+        phones:
+          - {phone: "jh", by: "rule", start: 0.3, end: 0.5, substates: [1, 1]}
+          - {phone: "uw", start: 0.5, end: 0.7, substates: [1, 1, 1]}
+      - word: "in"
+        pron: ["ih n"]
+        form_from: "bigram+fused"
+        start: 0.72
+        end: 0.8
+        phones:
+          - {phone: "ih", start: 0.72, end: 0.8, substates: [1, 1, 1]}
+          - {phone: "n", deleted: "rule", into: "next", substates: [0, 0]}
+      - word: "need"
+        pron: ["n iy d"]
+        form_source: "bigram+fused"
+        start: 0.8
+        end: 0.98
+        phones:
+          - {phone: "n", start: 0.8, end: 0.9, substates: [1, 1]}
+          - {phone: "iy", start: 0.9, end: 0.95, substates: [1, 1, 1]}
+          - {phone: "d", start: 0.95, end: 0.98, substates: [1, 1, 1]}
+  - text: "and so"
+    start: 1.2
+    end: 2
+    times: "given"
+    words:
+      - word: "and"
+        pron: ["ae n d"]
+        form_from: "bigram"
+        start: 1.2
+        end: 1.5
+        phones:
+          - {phone: "ae", start: 1.2, end: 1.4, substates: [1, 1, 1]}
+          - {phone: "n", start: 1.4, end: 1.5, substates: [1, 1]}
+          - {phone: "d", deleted: "rule", substates: [0, 0, 0]}
+      - word: "so"
+        pron: ["s ow"]
+        start: 1.5
+        end: 1.9
+        phones:
+          - {phone: "s", start: 1.5, end: 1.7, substates: [1, 1, 1]}
+          - {phone: "ow", start: 1.7, end: 1.9, substates: [1, 1, 1]}

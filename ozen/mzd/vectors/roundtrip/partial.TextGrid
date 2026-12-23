@@ -1,0 +1,50 @@
+File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 2.4
+tiers? <exists>
+size = 3
+item []:
+    item [1]:
+        class = "IntervalTier"
+        name = "words"
+        xmin = 0
+        xmax = 2.4
+        intervals: size = 3
+        intervals [1]:
+            xmin = 0
+            xmax = 0.81
+            text = ""
+        intervals [2]:
+            xmin = 0.81
+            xmax = 1.18
+            text = "k-ae-t||cat"
+        intervals [3]:
+            xmin = 1.18
+            xmax = 2.4
+            text = ""
+    item [2]:
+        class = "IntervalTier"
+        name = "A"
+        xmin = 0
+        xmax = 2.4
+        intervals: size = 2
+        intervals [1]:
+            xmin = 0
+            xmax = 0.195
+            text = ""
+        intervals [2]:
+            xmin = 0.195
+            xmax = 2.4
+            text = "dh-ah|dh-iy||the k-ae-t||cat aa-n|ao-n||on"
+    item [3]:
+        class = "IntervalTier"
+        name = "phones"
+        xmin = 0
+        xmax = 2.4
+        intervals: size = 1
+        intervals [1]:
+            xmin = 0
+            xmax = 2.4
+            text = ""

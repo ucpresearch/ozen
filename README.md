@@ -10,11 +10,11 @@ A Python-based acoustic analysis and annotation tool inspired by Praat, built fo
 ## Features
 
 - **Waveform and Spectrogram Display** - Synchronized views with zoom/pan
-- **Acoustic Overlays** - Pitch, formants, intensity, center of gravity, HNR
+- **Acoustic Overlays** - Pitch, formants and intensity one click away; spectral and nasality measures (CoG, HNR, tilt, A1-P0, NMR) under **More…**; plugins can add formant methods and overlays of their own
 - **Audio Playback** - Play selections, visual cursor tracking
 - **Annotation System** - Multiple tiers, Praat TextGrid import/export
 - **Data Collection Points** - Click to mark positions and capture acoustic measurements
-- **Undo Support** - Ctrl+Z for boundary and label changes
+- **Undo / Redo** - Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes (boundaries, labels, data points, audio cut / paste)
 
 ## Installation
 
@@ -124,6 +124,14 @@ Config files can customize colors, formant presets, default tiers, and more. See
 | Scroll wheel | Zoom in/out (centered on cursor) |
 | Horizontal scroll | Pan left/right |
 
+### Presenting
+
+| Key | Action |
+|-----|--------|
+| F5 | Show/hide the display mirror on a second screen (e.g. a projector running pdfpc); pick the screen via View > Mirror Displays To |
+| Shift+F5 | Toggle the mirror between full screen and a window (or double-click the mirror) |
+| F6 | Freeze/unfreeze the mirror while you keep navigating |
+
 ### Annotation
 
 | Key | Action |
@@ -132,6 +140,7 @@ Config files can customize colors, formant presets, default tiers, and more. See
 | Enter | Add boundary at cursor position |
 | Delete | Delete hovered boundary (highlighted in orange) |
 | Ctrl+Z | Undo (add/delete boundary, text changes) |
+| Ctrl+Shift+Z / Ctrl+Y | Redo |
 | Escape | Deselect interval / close text editor |
 | 1-5 | Switch to annotation tier 1-5 |
 

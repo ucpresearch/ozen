@@ -64,6 +64,9 @@ class DataPointCollection:
         self._points: list[DataPoint] = []
         self._next_id: int = 1
         self._undo_stack: list[tuple[str, dict]] = []  # (action_type, data)
+        # Undone actions, last undone on top (redo re-applies them); any
+        # new action clears it
+        self._redo_stack: list[tuple[str, dict]] = []
 
         # Callbacks for change notifications
         self._on_point_added: Callable[[DataPoint], None] | None = None
@@ -119,6 +122,7 @@ class DataPointCollection:
 
         # Push to undo stack
         self._undo_stack.append(('add', {'point': point}))
+        self._redo_stack.clear()
 
         # Notify listeners
         if self._on_point_added:
@@ -143,6 +147,7 @@ class DataPointCollection:
 
                 # Push to undo stack
                 self._undo_stack.append(('remove', {'point': removed, 'index': i}))
+                self._redo_stack.clear()
 
                 # Notify listeners
                 if self._on_point_removed:
@@ -177,6 +182,7 @@ class DataPointCollection:
                     'new_time': new_time,
                     'new_frequency': new_frequency
                 }))
+                self._redo_stack.clear()
 
                 point.time = new_time
                 point.frequency = new_frequency
@@ -266,10 +272,13 @@ class DataPointCollection:
             return False
 
         action_type, data = self._undo_stack.pop()
+        self._redo_stack.append((action_type, data))
 
         if action_type == 'add':
-            # Undo add by removing the point
+            # Undo add by removing the point (where it was, for redo)
             point = data['point']
+            data['index'] = next((i for i, p in enumerate(self._points) if p.id == point.id),
+                                 len(self._points))
             self._points = [p for p in self._points if p.id != point.id]
             if self._on_point_removed:
                 self._on_point_removed(point)
@@ -298,11 +307,129 @@ class DataPointCollection:
 
         return True
 
+    def redo(self) -> bool:
+        """Re-apply the last undone action (it goes back on the undo stack).
+
+        Returns:
+            True if an action was redone, False if there is none
+        """
+        if not self._redo_stack:
+            return False
+
+        action_type, data = self._redo_stack.pop()
+
+        if action_type == 'add':
+            # The same point (same id) back where it was
+            point = data['point']
+            self._points.insert(min(data.get('index', len(self._points)), len(self._points)), point)
+            if self._on_point_added:
+                self._on_point_added(point)
+
+        elif action_type == 'remove':
+            point = data['point']
+            self._points = [p for p in self._points if p.id != point.id]
+            if self._on_point_removed:
+                self._on_point_removed(point)
+
+        elif action_type == 'move':
+            for point in self._points:
+                if point.id == data['point_id']:
+                    point.time = data['new_time']
+                    point.frequency = data['new_frequency']
+                    if self._on_point_moved:
+                        self._on_point_moved(point)
+                    break
+
+        self._undo_stack.append((action_type, data))
+        if self._on_changed:
+            self._on_changed()
+
+        return True
+
+    def clear_redo(self):
+        """Forget the undone actions (a new action was taken elsewhere)."""
+        self._redo_stack.clear()
+
     def clear(self):
-        """Remove all points and clear undo stack."""
+        """Remove all points and clear the undo and redo stacks."""
         self._points.clear()
         self._undo_stack.clear()
+        self._redo_stack.clear()
         self._next_id = 1
+        if self._on_changed:
+            self._on_changed()
+
+    def remove_points_in(self, t1: float, t2: float) -> list[DataPoint]:
+        """Remove every point with time in ``[t1, t2)``.
+
+        Returns the dropped points in original list order so the
+        caller (cut handler) can stash them on the global audio undo
+        stack.  Does NOT touch the per-collection undo stack — audio
+        cut/paste undo is orchestrated above this layer.
+        """
+        kept: list[DataPoint] = []
+        dropped: list[DataPoint] = []
+        for p in self._points:
+            if t1 <= p.time < t2:
+                dropped.append(p)
+            else:
+                kept.append(p)
+        self._points = kept
+        if dropped and self._on_changed:
+            self._on_changed()
+        return dropped
+
+    def shift_points_after(self, t: float, delta: float) -> None:
+        """Shift the time of every point with ``time > t`` by ``delta``.
+
+        Strict ``>`` to match Tier semantics.  Frequency is untouched.
+        """
+        if delta == 0.0:
+            return
+        moved = False
+        for p in self._points:
+            if p.time > t:
+                p.time = p.time + delta
+                moved = True
+        if moved and self._on_changed:
+            self._on_changed()
+
+    def insert_points(self, t: float, points: list[tuple[float, float]]) -> list[DataPoint]:
+        """Insert points at absolute time ``t + rel_t`` for each ``(rel_t, freq)``.
+
+        Returns the newly created points (with fresh ids) so the caller
+        can record them for undo.
+        """
+        if not points:
+            return []
+        created: list[DataPoint] = []
+        for rel_t, freq in points:
+            point = DataPoint(
+                id=self._next_id,
+                time=t + rel_t,
+                frequency=freq,
+            )
+            self._next_id += 1
+            self._points.append(point)
+            created.append(point)
+            if self._on_point_added:
+                self._on_point_added(point)
+        if self._on_changed:
+            self._on_changed()
+        return created
+
+    def reinsert_points(self, dropped: list[DataPoint]) -> None:
+        """Restore previously-dropped points (used by cut undo).
+
+        Preserves their original ids and metadata.  Does NOT touch the
+        per-collection undo stack.
+        """
+        if not dropped:
+            return
+        for p in dropped:
+            self._points.append(p)
+            if self._on_point_added:
+                self._on_point_added(p)
         if self._on_changed:
             self._on_changed()
 

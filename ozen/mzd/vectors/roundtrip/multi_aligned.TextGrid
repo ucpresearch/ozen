@@ -1,0 +1,186 @@
+File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 7
+tiers? <exists>
+size = 5
+item []:
+    item [1]:
+        class = "IntervalTier"
+        name = "words"
+        xmin = 0
+        xmax = 7
+        intervals: size = 8
+        intervals [1]:
+            xmin = 0
+            xmax = 4
+            text = ""
+        intervals [2]:
+            xmin = 4
+            xmax = 4.3
+            text = "dh-iy||the"
+        intervals [3]:
+            xmin = 4.3
+            xmax = 4.5
+            text = ""
+        intervals [4]:
+            xmin = 4.5
+            xmax = 4.95
+            text = "k-ae-t||cat"
+        intervals [5]:
+            xmin = 4.95
+            xmax = 5.1
+            text = ""
+        intervals [6]:
+            xmin = 5.1
+            xmax = 5.6
+            text = "ah-n||and"
+        intervals [7]:
+            xmin = 5.6
+            xmax = 6.1
+            text = "f-ih-l-m||film"
+        intervals [8]:
+            xmin = 6.1
+            xmax = 7
+            text = ""
+    item [2]:
+        class = "IntervalTier"
+        name = "Interviewer"
+        xmin = 0
+        xmax = 7
+        intervals: size = 5
+        intervals [1]:
+            xmin = 0
+            xmax = 0.2
+            text = ""
+        intervals [2]:
+            xmin = 0.2
+            xmax = 1.9
+            text = "so where did you grow up"
+        intervals [3]:
+            xmin = 1.9
+            xmax = 3.1
+            text = ""
+        intervals [4]:
+            xmin = 3.1
+            xmax = 3.5
+            text = "mm-hm"
+        intervals [5]:
+            xmin = 3.5
+            xmax = 7
+            text = ""
+    item [3]:
+        class = "IntervalTier"
+        name = "Speaker"
+        xmin = 0
+        xmax = 7
+        intervals: size = 5
+        intervals [1]:
+            xmin = 0
+            xmax = 1.7
+            text = ""
+        intervals [2]:
+            xmin = 1.7
+            xmax = 3.4
+            text = "um in Columbus"
+        intervals [3]:
+            xmin = 3.4
+            xmax = 3.9
+            text = ""
+        intervals [4]:
+            xmin = 3.9
+            xmax = 6.2
+            text = "dh-ah|dh-iy||the k-ae-t||cat ah-n-d||and f-ih-l-m||film"
+        intervals [5]:
+            xmin = 6.2
+            xmax = 7
+            text = ""
+    item [4]:
+        class = "IntervalTier"
+        name = "Notes"
+        xmin = 0
+        xmax = 7
+        intervals: size = 3
+        intervals [1]:
+            xmin = 0
+            xmax = 3.3
+            text = ""
+        intervals [2]:
+            xmin = 3.3
+            xmax = 3.8
+            text = "door closes"
+        intervals [3]:
+            xmin = 3.8
+            xmax = 7
+            text = ""
+    item [5]:
+        class = "IntervalTier"
+        name = "phones"
+        xmin = 0
+        xmax = 7
+        intervals: size = 16
+        intervals [1]:
+            xmin = 0
+            xmax = 4
+            text = ""
+        intervals [2]:
+            xmin = 4
+            xmax = 4.1
+            text = "dh"
+        intervals [3]:
+            xmin = 4.1
+            xmax = 4.3
+            text = "iy"
+        intervals [4]:
+            xmin = 4.3
+            xmax = 4.5
+            text = ""
+        intervals [5]:
+            xmin = 4.5
+            xmax = 4.6
+            text = "k"
+        intervals [6]:
+            xmin = 4.6
+            xmax = 4.9
+            text = "ae"
+        intervals [7]:
+            xmin = 4.9
+            xmax = 4.93
+            text = "ah"
+        intervals [8]:
+            xmin = 4.93
+            xmax = 4.95
+            text = "d"
+        intervals [9]:
+            xmin = 4.95
+            xmax = 5.1
+            text = "ns"
+        intervals [10]:
+            xmin = 5.1
+            xmax = 5.3
+            text = "ah"
+        intervals [11]:
+            xmin = 5.3
+            xmax = 5.6
+            text = "n"
+        intervals [12]:
+            xmin = 5.6
+            xmax = 5.7
+            text = "f"
+        intervals [13]:
+            xmin = 5.7
+            xmax = 5.8
+            text = "ih"
+        intervals [14]:
+            xmin = 5.8
+            xmax = 5.95
+            text = "ah"
+        intervals [15]:
+            xmin = 5.95
+            xmax = 6.1
+            text = "m"
+        intervals [16]:
+            xmin = 6.1
+            xmax = 7
+            text = ""

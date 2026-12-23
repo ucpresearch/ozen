@@ -1,0 +1,24 @@
+# Hand-written, NOTHING quoted: a YAML 1.1 reader would read no / null / yes / on / off / n / y / ~ as
+# booleans or null. aligner-doc readers keep them strings (docs/aligner-doc.md, "The YAML trap").
+format: aligner-doc/1
+times: given
+utterances:
+  - text: no
+    start: 0
+    end: 2
+    words:
+      - word: null
+        pron: [n y]
+        start: 0.1
+        end: 0.5
+        phones:
+          - {phone: n, start: 0.1, end: 0.3}
+          - {phone: y, start: 0.3, end: 0.5}
+      - word: yes
+        pron: [on off no, ~]
+        phones:
+          - {phone: on, start: 0.6, end: 0.7}
+          - {phone: off, deleted: aligner}
+          - phone: no
+            start: 0.7
+            end: 0.9   # a block mapping works too

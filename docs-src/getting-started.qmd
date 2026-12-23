@@ -1,0 +1,129 @@
+---
+title: "Getting Started"
+subtitle: "Install and run Ozen"
+---
+
+## Overview
+
+Ozen is a desktop application for acoustic analysis and annotation. It runs on Linux, macOS, and Windows.
+
+## Installation
+
+### macOS / Linux
+
+```bash
+# Create and activate virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Install Ozen
+pip install "ozen @ git+https://github.com/ucpresearch/ozen.git"
+```
+
+**Note:** On Linux, you may need PortAudio: `sudo apt install portaudio19-dev`
+
+On macOS: `brew install portaudio`
+
+### Windows
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install "ozen @ git+https://github.com/ucpresearch/ozen.git"
+```
+
+PortAudio is bundled with sounddevice on Windows.
+
+### From source (for development)
+
+```bash
+git clone https://github.com/ucpresearch/ozen.git
+cd ozen
+
+python3 -m venv .venv          # Windows: python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+
+pip install -e .
+```
+
+## Running Ozen
+
+```bash
+# Basic launch
+python -m ozen
+
+# Open with an audio file
+python -m ozen audio.wav
+
+# Open with audio and TextGrid
+python -m ozen audio.wav annotations.TextGrid
+
+# With predefined tier names
+python -m ozen audio.wav -t words,phones
+
+# With custom config
+python -m ozen audio.wav -c myconfig.yaml
+```
+
+## Loading Your First Audio File
+
+::: {.tutorial-steps}
+1. **Open an audio file** via **File > Open Audio...** (Ctrl+O) and select an audio file (WAV, FLAC, MP3, OGG, Opus, AIFF)
+
+2. Wait for the waveform to appear
+
+3. The spectrogram will load automatically (or zoom in for long files)
+
+4. Enable acoustic overlays using checkboxes: Pitch, Formants, Intensity
+:::
+
+::: {.callout-tip}
+For your first time, use a short file (5-15 seconds) to see results quickly. Longer files work best when you zoom into a region of interest.
+:::
+
+## Acoustic Backends
+
+Ozen supports multiple acoustic analysis backends:
+
+| Backend | Install | License | Speed |
+|---------|---------|---------|-------|
+| Praatfan (slow) | Included | MIT | Baseline |
+| Praatfan (fast) | [Release page](https://github.com/ucpresearch/praatfan-core-rs/releases) | MIT | ~10x faster |
+| Praatfan (GPL) | [Release page](https://github.com/ucpresearch/praatfan-core-rs/releases) | GPL | ~10x faster |
+| Praat | `pip install praat-parselmouth` | GPL | Reference |
+
+Switch backends in the UI via the Backend dropdown, or set `analysis.acoustic_backend` in your config file.
+
+## Configuration
+
+Ozen looks for config files in this order:
+
+1. `./ozen.yaml` (current directory)
+2. `~/.config/ozen/config.yaml`
+3. `~/.ozen.yaml`
+
+Or specify explicitly: `python -m ozen -c myconfig.yaml`
+
+Config files customize colors, formant presets, analysis parameters, and default tier names. See the [Configuration Reference](reference/configuration.html) for all options.
+
+## Troubleshooting
+
+### No audio playback
+
+- **Linux**: Install PortAudio: `sudo apt install portaudio19-dev`
+- **macOS**: Install PortAudio: `brew install portaudio`
+- Check that your audio device is accessible
+
+### Long audio files show "Zoom in for spectrogram"
+
+Files longer than 60 seconds use on-demand analysis. Zoom in to a region of interest and the spectrogram will compute automatically.
+
+### Feature extraction is slow
+
+- Use the **Praatfan (fast)** backend for ~10x speedup
+
+## Next Steps
+
+- Follow the [Complete Tutorial](tutorial/index.html) for a guided walkthrough
+- Browse [Feature Documentation](features/overview.html) for specific capabilities
+- Check [Keyboard Shortcuts](reference/keyboard-shortcuts.html) for efficient workflow

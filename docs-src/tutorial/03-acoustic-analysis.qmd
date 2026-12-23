@@ -1,0 +1,344 @@
+---
+title: "3. Acoustic Analysis"
+subtitle: "Enable and interpret acoustic overlays"
+---
+
+## Overview
+
+Ozen can display multiple acoustic features overlaid on the spectrogram, giving you a rich picture of the speech signal at a glance:
+
+- **Pitch (F0)** -- Fundamental frequency (blue line)
+- **Formants (F1--F4)** -- Resonance frequencies (red/pink dots)
+- **Intensity** -- Loudness over time (yellow line)
+- **CoG** -- Spectral center of gravity (green line)
+- **HNR** -- Harmonics-to-noise ratio (purple, dashed)
+- **Spectral Tilt** -- High vs. low frequency balance (orange line)
+- **A1-P0** -- Nasal formant measure (cyan line)
+- **NMR** -- Nasal murmur ratio (brown, dashed)
+
+In this section, you will learn to enable these overlays from the control panel and interpret what they show.
+
+## Feature Extraction
+
+Before overlays can appear, acoustic features must be extracted from the audio:
+
+- For files **60 seconds or shorter**, features are extracted automatically when you open the file.
+- For **longer files**, click the **Extract Features** button in the control panel on the right side of the window.
+
+::: {.callout-note}
+Extraction can take a few seconds depending on file length and the selected backend.
+:::
+
+## The Overlay Controls
+
+The **control panel** on the right side of the window contains checkboxes for each overlay. Check a box to show that overlay on the spectrogram; uncheck it to hide it.
+
+![Overlay toggle controls](../screenshots/tutorial-03-overlay-checkboxes.png){.screenshot}
+
+Below the overlay checkboxes you will also find:
+
+- **Formant preset** dropdown -- Female (5500 Hz) / Male (5000 Hz) / Child (8000 Hz). This sets the maximum formant frequency used during extraction.
+- **Backend** dropdown -- praatfan (pure Python, slow), praatfan-rust (Rust accelerated, fast), or Praat (GPL, original Praat via parselmouth).
+- **Spectrogram settings** -- Band (Narrowband / Wideband), Colormap (grayscale / inferno / viridis), and Max frequency (5000 / 7500 / 10000 Hz).
+
+## Enabling Pitch
+
+Pitch (fundamental frequency) is the most commonly used overlay.
+
+::: {.tutorial-steps}
+1. **Check the "Pitch" checkbox** in the control panel
+
+2. A **blue line** appears on the spectrogram
+
+   ![Spectrogram with pitch overlay](../screenshots/tutorial-03-pitch-overlay.png){.screenshot}
+
+3. The pitch contour is drawn on a **logarithmic scale** -- equal musical intervals occupy equal vertical distance
+
+4. The line **breaks at unvoiced frames** (silence, voiceless consonants) rather than drawing misleading straight lines across gaps
+:::
+
+### Interpreting the Pitch Overlay
+
+- **Higher on screen** = higher pitch
+- **Lower on screen** = lower pitch
+- **Gaps in the line** = unvoiced sounds ([s], [f], [t], [k], etc.) or silence
+- **Smooth contours** = steady pitch (often sustained vowels)
+- **Sharp movements** = pitch changes (intonation, tone)
+
+::: {.callout-try}
+**Try this:** Record yourself saying "really?!" and watch the pitch track follow your rising intonation.
+:::
+
+::: {.callout-note}
+Pitch is only detected in **voiced** segments. Voiceless consonants like [s], [f], [h] will not show pitch values.
+:::
+
+### Pitch Settings
+
+The **display range** (the vertical extent of the pitch overlay) defaults to 50--400 Hz and is configurable in your `ozen.yaml`:
+
+```yaml
+pitch:
+  display_floor: 50     # Minimum displayed pitch (Hz)
+  display_ceiling: 400  # Maximum displayed pitch (Hz)
+```
+
+The **extraction range** (the range the algorithm searches for pitch candidates) defaults to 75--600 Hz:
+
+```yaml
+analysis:
+  default_pitch_floor: 75    # Minimum pitch to extract (Hz)
+  default_pitch_ceiling: 600 # Maximum pitch to extract (Hz)
+```
+
+If pitch values seem wrong for your speaker, try adjusting the extraction range:
+
+- Male voices: 50--300 Hz
+- Female voices: 100--500 Hz
+- Children: 150--600 Hz
+
+## Enabling Formants
+
+Formants show the resonance frequencies that distinguish vowels.
+
+::: {.tutorial-steps}
+1. **Check the "Formants" checkbox** in the control panel
+
+2. **Colored dots** appear on the spectrogram
+
+   ![Spectrogram with formants overlay](../screenshots/tutorial-03-formant-overlay.png){.screenshot}
+
+3. Four series of dots represent F1 (lowest), F2, F3, and F4 (highest)
+
+4. Dot color indicates **bandwidth**: red dots have narrow bandwidth (strong, reliable formant), while pink dots have wide bandwidth (weaker, less certain)
+:::
+
+### Formant Preset
+
+Select the appropriate formant preset from the dropdown in the control panel to match your speaker:
+
+| Preset | Max Formant | Use for |
+|--------|-------------|---------|
+| Female | 5500 Hz | Adult female speakers |
+| Male   | 5000 Hz | Adult male speakers |
+| Child  | 8000 Hz | Children |
+
+The preset affects the maximum formant frequency used during extraction. Choosing the wrong preset can cause formant tracking errors -- particularly, a too-low ceiling may cause formants to "collapse" together.
+
+### Interpreting the Formant Overlay
+
+Formants reveal vowel identity:
+
+| Vowel | Example | Appearance on Spectrogram |
+|-------|---------|---------------------------|
+| [i]   | _peel_  | F1 low, F2 very high |
+| [u]   | _pull_  | F1 low (but not as low), F2 low |
+| [o]   | _Paul_  | F1 high, F2 low |
+| [ae]  | _pal_   | F1 high, F2 high |
+| [er]  | _pearl_ | F1 mid, F2 high, F3 low |
+
+::: {.callout-try}
+**Try this:** Find a vowel in your audio, look at where the F1 and F2 dots cluster, and compare to the table above to identify the vowel.
+:::
+
+::: {.callout-tip}
+F1 roughly corresponds to **tongue height** (high tongue = low F1, low tongue = high F1).
+F2 roughly corresponds to **tongue frontness** (front = high F2, back = low F2).
+:::
+
+::: {.callout-note}
+To collect precise formant values at specific time points, use **data points** (covered in [section 5](05-data-points.html)).
+:::
+
+## Enabling Intensity
+
+Intensity shows loudness over time.
+
+::: {.tutorial-steps}
+1. **Check the "Intensity" checkbox** in the control panel
+
+2. A **yellow line** appears on the spectrogram
+
+   ![Spectrogram with intensity overlay](../screenshots/intensity-overlay.png){.screenshot}
+
+3. Height corresponds to decibels (dB)
+:::
+
+### Interpreting Intensity
+
+- **Higher** = louder segments (stressed syllables, vowels)
+- **Lower** = quieter segments (unstressed syllables, consonants)
+- **Drops to bottom** = silence
+
+::: {.callout-try}
+**Try this:** Say a sentence with strong stress on one word. The intensity overlay will peak on the stressed syllable.
+:::
+
+## Enabling Advanced Overlays
+
+### CoG (Center of Gravity)
+
+Shown as a **green line**. Measures spectral balance -- where the "center of mass" of the spectrum lies.
+
+- **High CoG** (>5000 Hz) = sibilants ([s], [sh]), fricatives
+- **Low CoG** (<3000 Hz) = vowels, sonorants
+
+Useful for distinguishing fricatives. To see how fricatives differ, set Max Frequency to 10000 Hz in the control panel and record the word _chefs_.
+
+### HNR (Harmonics-to-Noise Ratio)
+
+Shown as a **purple dashed line**. Measures voice quality:
+
+- **High HNR** (>10 dB) = clear, modal voice
+- **Low HNR** (<5 dB) = breathy or creaky voice
+- **Very low HNR** = whisper or noise
+
+### Spectral Tilt
+
+Shown as an **orange line**. Measures high vs. low frequency emphasis:
+
+- **Positive tilt** = more energy in low frequencies (typical of vowels)
+- **Negative tilt** = more energy in high frequencies (typical of fricatives)
+
+### A1-P0
+
+Shown as a **cyan line**. A measure related to nasality and open quotient. Requires voicing to produce meaningful values. Useful for advanced research on nasal sounds.
+
+### NMR (Nasal Murmur Ratio)
+
+Shown as a **brown dashed line**. Measures the ratio of low-frequency energy, related to nasal murmur. Useful for studying nasal consonants and nasalized vowels.
+
+::: {.callout-note}
+Advanced overlays (CoG, HNR, Spectral Tilt, A1-P0, NMR) are primarily useful for specialized phonetic research. Most users only need Pitch, Formants, and Intensity.
+:::
+
+## Viewing All Overlays Together
+
+You can enable multiple overlays simultaneously:
+
+![All overlays enabled](../screenshots/tutorial-03-all-overlays.png){.screenshot}
+
+::: {.callout-warning}
+Enabling too many overlays at once can make the display cluttered. Start with Pitch + Formants for most tasks.
+:::
+
+## Overlay Color Reference
+
+Each overlay has a distinct color for easy identification:
+
+| Overlay | Color | Style |
+|---------|-------|-------|
+| Pitch | Blue | Solid line, breaks at unvoiced |
+| Formants | Red to Pink | Scatter dots (red = narrow bandwidth, pink = wide) |
+| Intensity | Yellow | Solid line |
+| CoG | Green | Solid line |
+| HNR | Purple | Dashed line |
+| Spectral Tilt | Orange | Solid line |
+| A1-P0 | Cyan | Solid line |
+| NMR | Brown | Dashed line |
+
+All overlay colors are customizable via `ozen.yaml` under the `colors` section.
+
+## Collecting Precise Measurements
+
+Ozen does not display a live values panel at the cursor position. Instead, to collect precise acoustic measurements at specific points:
+
+- **Double-click on the spectrogram** to place a data collection point
+- **Use Ctrl+C** to copy all point measurements to the clipboard
+- **Use File > Export Point Information** for full export
+
+This workflow is covered in detail in [section 5: Data Points](05-data-points.html).
+
+## Changing the Analysis Backend
+
+The **Backend** dropdown in the control panel lets you switch between acoustic analysis engines at runtime:
+
+| Backend | Speed | License | Notes |
+|---------|-------|---------|-------|
+| praatfan | Slow | MIT | Pure Python, no compilation needed |
+| praatfan-rust | Fast | MIT | Rust-accelerated, recommended |
+| Praat | Medium | GPL | Original Praat via parselmouth |
+
+When you change backends, features are automatically re-extracted (for files under 60 seconds).
+
+## Changing Spectrogram Settings
+
+The control panel provides several spectrogram display options:
+
+::: {.tutorial-steps}
+1. **Bandwidth** -- Narrowband (25ms window, good for seeing harmonics) vs. Wideband (5ms window, good for seeing formant structure and temporal detail)
+
+2. **Colormap** -- Choose grayscale (traditional), inferno, or viridis
+
+3. **Max Frequency** -- Controls the vertical range:
+   - **5000 Hz** -- Good for speech (default)
+   - **7500 Hz** -- Includes higher formants
+   - **10000 Hz** -- Full range, useful for fricatives and children's voices
+:::
+
+::: {.callout-tip}
+For most speech analysis, 5000 Hz and Wideband are good defaults. Switch to Narrowband when you want to see individual harmonics.
+:::
+
+## Practice Exercises
+
+1. **Enable Pitch only**
+   - Find a voiced segment (a vowel)
+   - Observe where the blue pitch line sits
+   - Notice how it breaks during voiceless consonants
+
+2. **Enable Formants**
+   - Identify F1 and F2 dot clusters for a vowel
+   - Try to identify the vowel using the formant table above
+   - Switch between Male and Female presets and observe the difference
+
+3. **Enable Intensity**
+   - Find the loudest part of your audio
+   - Compare intensity across different sounds in a sentence
+
+4. **Try multiple overlays**
+   - Enable Pitch + Formants + Intensity together
+   - Observe how different overlays align
+   - Notice which features co-vary (e.g., intensity drops during voiceless segments where pitch also disappears)
+
+## Troubleshooting
+
+**Pitch overlay does not appear:**
+
+- Make sure features have been extracted (automatic for files under 60s, otherwise click Extract Features)
+- Check that the Pitch checkbox is enabled in the control panel
+- Verify a backend is selected in the Backend dropdown
+
+**Pitch values seem wrong:**
+
+- Adjust pitch extraction range in `ozen.yaml` (`analysis.default_pitch_floor` and `analysis.default_pitch_ceiling`)
+- Male voices: try 50--300 Hz range
+- Female voices: try 100--500 Hz range
+- Children: try 150--600 Hz range
+
+**Formants are missing or erratic:**
+
+- Make sure you are looking at a vowel (formants are unreliable in consonants)
+- Select the appropriate formant preset (Female / Male / Child) for your speaker
+- Zoom in to see individual formant dots more clearly
+
+**Display is cluttered with too many overlays:**
+
+- Disable overlays you are not actively using
+- Use data points ([section 5](05-data-points.html)) to collect precise measurements at specific locations
+
+**Overlays do not update after zooming:**
+
+- For files longer than 60 seconds, analysis is recomputed for the visible region when you zoom or scroll
+- Wait 1--2 seconds after zooming for the update to complete
+
+## What's Next?
+
+Now that you can visualize acoustic features, let's learn how to create annotations to mark boundaries and add labels.
+
+**Next:** [4. Annotations](04-annotations.html)
+
+---
+
+**Navigation:**
+[Previous: Exploring Audio](02-exploring-audio.html) | [Tutorial Overview](index.html) | [Next: Annotations](04-annotations.html)

@@ -1,0 +1,126 @@
+---
+title: "Ozen"
+subtitle: "Desktop Acoustic Analysis & Annotation"
+page-layout: full
+toc: false
+---
+
+::: {.hero}
+# Ozen
+
+**Desktop acoustic analysis and annotation**
+
+A Python-based tool for phonetic research, built with
+PyQt6 and praatfan. Analyze pitch, formants, intensity, and more,
+with various supporting backends.
+
+::: {.hero-buttons}
+[Get Started](getting-started.html){.hero-button}
+[View Tutorial](tutorial/index.html){.hero-button .secondary}
+:::
+:::
+
+## Key Features
+
+::: {.feature-grid}
+::: {.feature-card}
+### Phonetic Analysis
+
+Powered by
+[**praatfan**](https://github.com/ucpresearch/praatfan-core-clean)
+to provide acoustic measurements: pitch (F0), formants
+(F1-F4), intensity, HNR, center of gravity, spectral tilt, and
+more. Multiple backends available including Rust-accelerated and
+Praat-compatible options.
+
+:::
+
+::: {.feature-card}
+### Interactive Annotation
+
+Full TextGrid support with multi-tier annotations. Add boundaries,
+edit labels, with keyboard shortcuts for efficient workflow.
+:::
+
+::: {.feature-card}
+### Cross-Platform
+
+Runs on Linux, macOS, and Windows with the same codebase.
+No browser required — native desktop performance.
+
+:::
+
+::: {.feature-card}
+### Data Collection
+
+Double-click to add points of interest for data collection with acoustic
+measurements. Export to TSV with all values and annotation labels for
+statistical analysis, or Ctrl+C / Cmd+C to copy to clipboard.
+
+:::
+
+::: {.feature-card}
+### Offline Rendering
+
+Generate publication-quality spectrogram figures from the command line.
+Batch processing, custom fonts, and PDF/SVG/PNG output.
+
+:::
+:::
+
+## Quick Start
+
+```bash
+# Clone repository
+git clone https://github.com/ucpresearch/ozen.git
+cd ozen
+
+# Create and activate virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run
+python -m ozen
+```
+
+See the [Getting Started Guide](getting-started.html) for detailed installation instructions.
+
+## Use Cases
+
+**Phonetics Research**
+: Measure vowel formants, analyze intonation contours, annotate phonetic transcription
+
+**Speech Pathology**
+: Visualize voice quality measures (HNR, spectral tilt), track therapy progress
+
+**Language Documentation**
+: Transcribe endangered languages, create time-aligned corpora
+
+**Teaching**
+: Demonstrate acoustic properties of speech with interactive displays
+
+## Next Steps
+
+- **New to Ozen?** → Start with the [Getting Started Guide](getting-started.html)
+- **Want a guided walkthrough?** → Follow the [Complete Tutorial](tutorial/index.html)
+- **Looking for specific features?** → Browse [Feature Documentation](features/overview.html)
+
+## Related Projects
+
+- **[ozen-web](https://github.com/ucpresearch/ozen-web)** — Browser-based version with embedding support and mobile viewer
+- **[praatfan](https://github.com/ucpresearch/praatfan-core-clean)** — Acoustic analysis library powering Ozen
+
+## License
+
+MIT License — free for research, teaching, and commercial use.
+
+Optional GPL backends (Praat via Parselmouth, praatfan_gpl) can be installed separately.
+
+---
+
+<div style="text-align: center; margin-top: 3rem; color: #666;">
+Built with [Python](https://python.org/) • [PyQt6](https://www.riverbankcomputing.com/software/pyqt/) • [praatfan](https://github.com/ucpresearch/praatfan-core-clean) • [pyqtgraph](https://www.pyqtgraph.org/)
+</div>

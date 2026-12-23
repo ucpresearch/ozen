@@ -1,0 +1,509 @@
+---
+title: "Configuration"
+subtitle: "Customize Ozen with YAML or JSON config files"
+---
+
+## Overview
+
+Ozen can be customized using a YAML (or JSON) configuration file. This file allows you to override default colors, formant presets, spectrogram settings, analysis parameters, and more.
+
+All settings have sensible defaults, so no config file is required.
+
+## Configuration File Locations
+
+Ozen searches for config files in the following order:
+
+1. `./ozen.yaml` (current working directory)
+2. `~/.config/ozen/config.yaml`
+3. `~/.ozen.yaml`
+
+JSON variants (`ozen.json`, `config.json`, `.ozen.json`) are also accepted at each location.
+
+The first file found is loaded. If no file is found, built-in defaults are used.
+
+### Specifying a Config File Explicitly
+
+Pass `-c` (or `--config`) on the command line to use a specific file:
+
+```bash
+python -m ozen recording.wav -c myconfig.yaml
+```
+
+### Loading Config at Runtime
+
+Use **File > Load Config...** in the menu bar to load a config file while the application is running. All modules see the updated values immediately.
+
+::: {.callout-note}
+The config file is **optional**. Only include settings you want to override -- defaults are used for any omitted values. Nested sections are deep-merged, so you can override a single color without repeating the entire `colors` block.
+:::
+
+## Color Format
+
+Colors in Ozen are specified as **`[R, G, B, A]` arrays** with integer values from 0 to 255. The fourth value is the alpha (opacity) channel.
+
+```yaml
+colors:
+  cursor: [200, 0, 0, 255]           # Opaque dark red
+  selection_fill: [180, 180, 255, 100]  # Semi-transparent blue
+```
+
+This is the only color format supported. Hex strings (`#ff0000`) and CSS `rgba()` notation are **not** used.
+
+## Complete Configuration Reference
+
+### Colors {#colors}
+
+All UI colors as `[R, G, B, A]` arrays.
+
+#### Waveform
+
+```yaml
+colors:
+  waveform_background: [255, 255, 255, 255]  # White
+  waveform_line: [0, 0, 0, 255]              # Black
+  waveform_line_width: 1    # Note: width > 1 causes audio noise on macOS
+```
+
+::: {.callout-warning}
+Setting `waveform_line_width` above 1 causes audio noise during playback on macOS. Keep it at 1.
+:::
+
+#### Cursor and Selection
+
+```yaml
+colors:
+  cursor: [200, 0, 0, 255]                # Dark red
+  cursor_width: 2
+
+  selection_fill: [180, 180, 255, 100]     # Light blue, semi-transparent
+  selection_border: [80, 80, 180, 255]     # Darker blue
+  selection_border_width: 2
+```
+
+#### Acoustic Overlays
+
+```yaml
+colors:
+  pitch: [0, 100, 255, 255]          # Blue
+  pitch_width: 2
+
+  intensity: [255, 200, 0, 255]      # Yellow
+  intensity_width: 2
+
+  formant: [255, 0, 0, 255]          # Red (narrow bandwidth)
+  formant_wide: [255, 150, 150, 255] # Pink (wide bandwidth)
+  formant_size: 8                    # Dot size in pixels
+
+  cog: [0, 200, 0, 255]             # Green
+  cog_width: 2
+
+  hnr: [180, 0, 220, 255]           # Purple
+  hnr_width: 3
+
+  spectral_tilt: [255, 140, 0, 255]  # Orange
+  spectral_tilt_width: 3
+
+  a1p0: [0, 200, 200, 255]          # Cyan
+  a1p0_width: 3
+
+  nasal_murmur: [160, 82, 45, 255]  # Brown/sienna
+  nasal_murmur_width: 3
+```
+
+Formants use bandwidth-based color interpolation: narrow-bandwidth formants are drawn in the `formant` color (red), while wide-bandwidth formants fade toward `formant_wide` (pink).
+
+#### Data Collection Points
+
+```yaml
+colors:
+  data_point: [255, 140, 0, 255]        # Orange
+  data_point_hover: [255, 180, 50, 255]  # Brighter orange (on hover)
+  data_point_line_width: 2
+  data_point_marker_size: 8
+```
+
+#### Annotation Editor
+
+```yaml
+colors:
+  tier_background: [240, 240, 240, 255]  # Light gray
+  tier_border: [100, 100, 100, 255]      # Gray
+  tier_selected: [200, 220, 255, 255]    # Light blue
+
+  boundary: [0, 100, 200, 255]           # Blue
+  boundary_hover: [255, 150, 0, 255]     # Orange (when hovering)
+  boundary_width: 2
+
+  interval_text: [0, 0, 0, 255]          # Black
+
+  play_button: [0, 120, 0, 230]          # Dark green
+  play_button_hover: [0, 180, 0, 255]    # Bright green
+```
+
+### Formant Presets {#formant-presets}
+
+Define formant analysis parameters for different speaker types. Select the active preset in the app's formant settings dropdown.
+
+```yaml
+formant_presets:
+  female:
+    max_formant: 5500     # Maximum formant frequency (Hz)
+    num_formants: 5       # Number of formants to track
+  male:
+    max_formant: 5000
+    num_formants: 5
+  child:
+    max_formant: 8000
+    num_formants: 5
+```
+
+These presets affect formant extraction only, not pitch detection.
+
+::: {.callout-tip}
+**Choosing `max_formant`:**
+
+- **Too low:** Missing high formants (especially F3, F4 in female/child speech)
+- **Too high:** Spurious formants, tracking errors
+- **Rule of thumb:** Female/child ~5500--8000 Hz, Male ~5000--5500 Hz
+:::
+
+### Formant Filters {#formant-filters}
+
+Frequency and bandwidth thresholds for filtering extracted formants (F1--F4). Formant values outside these ranges are discarded.
+
+```yaml
+formant_filters:
+  F1:
+    min_freq: 150
+    max_freq: 1200
+    max_bandwidth: 600
+  F2:
+    min_freq: 500
+    max_freq: 3500
+    max_bandwidth: 700
+  F3:
+    min_freq: 1400
+    max_freq: 4500
+    max_bandwidth: 800
+  F4:
+    min_freq: 2500
+    max_freq: 6000
+    max_bandwidth: 900
+```
+
+### Spectrogram Settings {#spectrogram}
+
+```yaml
+spectrogram:
+  default_colormap: grayscale      # grayscale, viridis, or inferno
+  default_bandwidth: Narrowband    # Narrowband or Wideband
+  narrowband_window: 0.025         # Window length (seconds) for narrowband
+  wideband_window: 0.005           # Window length (seconds) for wideband
+  dynamic_range: 70.0              # dB range for display contrast
+  default_max_frequency: 5000      # Default max frequency (Hz)
+  max_frequency_options: [5000, 7500, 10000]  # Available options in dropdown
+```
+
+| Parameter | Description | Default | Typical range |
+|-----------|-------------|---------|---------------|
+| `default_colormap` | Color scheme | `grayscale` | grayscale, viridis, inferno |
+| `default_bandwidth` | Initial bandwidth | `Narrowband` | Narrowband, Wideband |
+| `narrowband_window` | Narrowband window length (s) | 0.025 | 0.01--0.05 |
+| `wideband_window` | Wideband window length (s) | 0.005 | 0.001--0.01 |
+| `dynamic_range` | Contrast range (dB) | 70.0 | 30--100 |
+| `default_max_frequency` | Vertical axis ceiling (Hz) | 5000 | 1000--22050 |
+
+**Effect of parameters:**
+
+- **dynamic_range** higher = more contrast, darker background
+- **window length** higher = better frequency resolution, worse time resolution
+- **window length** lower = better time resolution, worse frequency resolution
+
+### Pitch Settings {#pitch}
+
+Controls the visual display range on the spectrogram. Pitch detection parameters are in the `analysis` section.
+
+```yaml
+pitch:
+  display_floor: 50      # Minimum displayed pitch (Hz)
+  display_ceiling: 400   # Maximum displayed pitch (Hz)
+```
+
+The pitch overlay uses log-scale display for perceptual uniformity. The display range does not affect extraction -- it only controls the Y-axis mapping on the spectrogram.
+
+### Playback Settings {#playback}
+
+```yaml
+playback:
+  silence_padding: 0.3   # Seconds of silence appended after audio selection
+```
+
+The silence padding prevents audio cutoff that can occur with some audio drivers when playback stops abruptly.
+
+### Analysis Settings {#analysis}
+
+Controls acoustic feature extraction.
+
+```yaml
+analysis:
+  time_step: 0.01                    # Analysis time step (seconds)
+  default_pitch_floor: 75            # Minimum F0 for pitch detection (Hz)
+  default_pitch_ceiling: 600         # Maximum F0 for pitch detection (Hz)
+  hnr_silence_threshold: 0.1        # HNR silence threshold
+  auto_extract_max_duration: 60.0   # Auto-extract for files under this duration (s)
+  acoustic_backend: auto             # auto, Praatfan (slow), Praatfan (fast), Praatfan (GPL), Praat
+  spectrogram_max_view_duration: 60.0  # Show spectrogram when view <= this duration (s)
+```
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `time_step` | Time between analysis frames | 0.01 s |
+| `default_pitch_floor` | Pitch detection floor | 75 Hz |
+| `default_pitch_ceiling` | Pitch detection ceiling | 600 Hz |
+| `hnr_silence_threshold` | Silence threshold for HNR | 0.1 |
+| `auto_extract_max_duration` | Auto-extract features for files shorter than this | 60 s |
+| `acoustic_backend` | Which backend to use | `auto` |
+| `spectrogram_max_view_duration` | Max view duration for spectrogram display | 60 s |
+
+::: {.callout-tip}
+**Pitch floor/ceiling vs. display floor/ceiling:**
+
+- `analysis.default_pitch_floor` / `default_pitch_ceiling` control the detection algorithm range (what the extractor looks for).
+- `pitch.display_floor` / `display_ceiling` control the visual Y-axis range on the spectrogram overlay.
+:::
+
+The `acoustic_backend` can also be changed at runtime via the **Backend** dropdown in the control panel. See the [Backends](backends.html) page for details.
+
+### Nasal Ratio Settings {#nasal-ratio}
+
+Parameters for the A1-P0 nasal ratio and nasal murmur ratio measurements.
+
+```yaml
+nasal_ratio:
+  a1_bandwidth_factor: 0.1    # A1 band is F0 +/- (F0 * factor)
+  p0_low: 200                 # P0 (nasal pole) region lower bound (Hz)
+  p0_high: 300                # P0 region upper bound (Hz)
+  murmur_low: 0               # Nasal murmur low band (Hz)
+  murmur_high: 500            # Nasal murmur high band (Hz)
+  murmur_total_high: 5000     # Total energy upper bound (Hz)
+```
+
+### Spectral Tilt Settings {#spectral-tilt}
+
+Frequency bands for spectral tilt calculation (difference in energy between low and high bands).
+
+```yaml
+spectral_tilt:
+  low_band_start: 0
+  low_band_end: 500
+  high_band_start: 2000
+  high_band_end: 4000
+```
+
+### Annotation Settings {#annotation}
+
+```yaml
+annotation:
+  default_tiers: []                # Tier names created automatically (e.g., [words, phones])
+  max_tiers: 5                     # Maximum number of tiers
+  tier_height: 60                  # Approximate tier height in pixels
+  boundary_snap_threshold: 0.015   # Snap to existing boundary within 15ms
+  click_threshold: 0.005           # Clicks shorter than 5ms are not treated as drags
+  autosave_interval: 60000         # Autosave interval in milliseconds (60s)
+```
+
+Default tiers can also be set from the command line:
+
+```bash
+python -m ozen recording.wav -t words,phones
+```
+
+### Display Settings {#display}
+
+```yaml
+display:
+  waveform_max_points: 100000   # Downsample waveform if longer than this
+  axis_width: 70                # Width of Y-axis labels in pixels
+```
+
+### Font Settings {#fonts}
+
+```yaml
+fonts:
+  monospace: null     # Font family for info labels (null = system default)
+  monospace_size: 8   # Font size in points
+```
+
+Set `monospace` to a specific font name if desired, for example:
+
+```yaml
+fonts:
+  monospace: "DejaVu Sans Mono"
+  monospace_size: 9
+```
+
+Common choices: `Menlo` (macOS), `Consolas` (Windows), `DejaVu Sans Mono` (Linux).
+
+## Example Configurations
+
+### Female Speaker Analysis
+
+```yaml
+formant_presets:
+  female:
+    max_formant: 5800
+
+pitch:
+  display_floor: 100
+  display_ceiling: 500
+
+analysis:
+  default_pitch_floor: 100
+  default_pitch_ceiling: 500
+
+spectrogram:
+  default_max_frequency: 7500
+```
+
+### Male Speaker Analysis
+
+```yaml
+formant_presets:
+  male:
+    max_formant: 5000
+
+pitch:
+  display_floor: 50
+  display_ceiling: 300
+
+analysis:
+  default_pitch_floor: 60
+  default_pitch_ceiling: 300
+```
+
+### Consonant / Fricative Analysis
+
+Higher frequency range and finer time resolution for analyzing fricatives and stops:
+
+```yaml
+spectrogram:
+  default_max_frequency: 10000
+  default_bandwidth: Wideband
+  wideband_window: 0.003
+
+analysis:
+  time_step: 0.005
+```
+
+### Custom Color Theme
+
+```yaml
+colors:
+  waveform_background: [0, 0, 0, 255]      # Black background
+  waveform_line: [0, 255, 0, 255]           # Green waveform
+
+  cursor: [255, 255, 0, 255]                # Yellow cursor
+  selection_fill: [255, 255, 255, 40]       # Faint white selection
+
+  pitch: [0, 255, 255, 255]                 # Cyan pitch
+  formant: [255, 0, 255, 255]               # Magenta formants (narrow BW)
+  formant_wide: [255, 200, 255, 255]        # Light magenta (wide BW)
+
+  boundary: [255, 0, 0, 255]                # Red boundaries
+  boundary_hover: [255, 255, 0, 255]        # Yellow on hover
+```
+
+### Larger Overlays for Teaching / Presentations
+
+```yaml
+colors:
+  pitch_width: 4
+  formant_size: 12
+  boundary_width: 4
+  cursor_width: 3
+  cog_width: 3
+  hnr_width: 4
+```
+
+### Automatic Tier Setup
+
+```yaml
+annotation:
+  default_tiers:
+    - words
+    - phones
+    - tones
+```
+
+### Praat Backend with Standard Settings
+
+To default to the Praat backend (requires parselmouth):
+
+```yaml
+analysis:
+  acoustic_backend: Praat
+```
+
+You can also save this as `ozen.praat.yaml` and load it with `-c ozen.praat.yaml`.
+
+## Generating a Template Config File
+
+You can generate a complete default config file from Python:
+
+```python
+from ozen.config import save_default_config
+save_default_config("ozen.yaml")
+```
+
+This writes the full DEFAULTS dict to disk, which you can then edit.
+
+## Accessing Config in Code
+
+The global config dict is available as a module-level import:
+
+```python
+from ozen.config import config
+
+# Access a color
+cursor_color = config['colors']['cursor']  # [200, 0, 0, 255]
+
+# Access a setting
+time_step = config['analysis']['time_step']  # 0.01
+```
+
+To reload config at runtime (updates the dict in-place so all modules see changes):
+
+```python
+from ozen.config import reload_config
+reload_config("/path/to/new/config.yaml")
+```
+
+## Troubleshooting
+
+**Config not loading:**
+
+- Verify the file is valid YAML (use an online YAML validator)
+- Check terminal output for warnings like `Warning: Failed to load config from ...`
+- Ensure PyYAML is installed (`pip install pyyaml`); JSON is used as fallback but `.yaml` files require it
+
+**Colors not changing:**
+
+- Colors must be `[R, G, B, A]` arrays with integer values 0--255
+- Check that the key name matches exactly (e.g., `waveform_line`, not `waveformLine`)
+- Restart the application after editing the config file, or use **File > Load Config...** to reload
+
+**Formant preset not working:**
+
+- Ensure `max_formant` is reasonable (1000--22050 Hz)
+- Verify you have selected the correct preset in the formant settings dropdown
+- Check `num_formants` is between 3 and 5
+
+**Settings partially applied:**
+
+- Ozen deep-merges your config with defaults, so you only need to include keys you want to change
+- If a nested section is present but empty, the defaults for that section still apply
+
+## See Also
+
+- [Features Overview](../features/overview.html) -- What each setting controls visually
+- [Backends](backends.html) -- Acoustic backend configuration and selection

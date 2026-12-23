@@ -1,0 +1,415 @@
+---
+title: "Annotations"
+subtitle: "Multi-tier TextGrid annotation system"
+---
+
+## Overview
+
+Ozen provides a complete TextGrid-compatible annotation system for transcription, labeling, and segmentation. Create multi-tiered annotations with interval tiers, compatible with Praat.
+
+![Multi-tier annotation example](../screenshots/tutorial-04-multitiered.png)
+
+## Key Features
+
+- **Praat-compatible TextGrid** - Import/export in TextGrid format (short and long)
+- **Multi-tier support** - Up to 5 annotation tiers (configurable via `annotation.max_tiers`)
+- **Interval tiers** - Segment audio into labeled intervals
+- **Boundary editing** - Add, remove, move boundaries with 15ms snap threshold
+- **Text editing** - Label intervals with text
+- **Global undo / redo** - Unified history across annotations, data points and audio cut / paste (undo Ctrl+Z / Cmd+Z; redo Ctrl+Shift+Z or Ctrl+Y / Cmd+Shift+Z)
+- **Auto-save** - Automatic save every 60 seconds (configurable via `annotation.autosave_interval`)
+- **Keyboard workflow** - Efficient shortcuts for rapid annotation
+
+## Loading Annotations
+
+### From the Command Line
+
+Load a TextGrid file alongside an audio file at launch:
+
+```bash
+python -m ozen audio.wav annotations.TextGrid
+```
+
+Create default tiers with the `--tiers` flag:
+
+```bash
+python -m ozen audio.wav --tiers words,phones
+```
+
+### From the File Menu
+
+**File > Open TextGrid / .mzd...** opens a native file dialog to select a `.TextGrid` file or an [annotation document](#mzd) (`.mzd`). Audio must be loaded first. A `.mzd` can also be given on the command line in place of the TextGrid (`python -m ozen audio.wav audio.mzd`).
+
+**Supported formats:**
+
+- Short TextGrid format (quoted strings)
+- Long TextGrid format (ooTextFile)
+- Escaped quotes handled correctly (`""` preserved as `"`)
+
+## Tier Management
+
+### Adding Tiers
+
+**Via UI:**
+
+1. Click "+ Add Tier" button
+2. Enter tier name (e.g., "words", "phones", "syllables")
+3. Press Enter to create
+
+::: {.callout-note}
+The maximum number of tiers is 5 by default. This limit is configurable via `annotation.max_tiers` in the config file.
+:::
+
+**Default tiers from config:**
+
+Set `annotation.default_tiers` in your config file to automatically create tiers when starting a new annotation:
+
+```yaml
+annotation:
+  default_tiers:
+    - words
+    - phones
+```
+
+### Switching Tiers
+
+Press number keys **1** through **5** to switch to the corresponding tier. The active tier is highlighted.
+
+### Tier Types
+
+Currently supported:
+
+- **Interval tiers** - Continuous segmentation with boundaries
+
+### Deleting Tiers
+
+::: {.callout-warning}
+Tier deletion is permanent and cannot be undone. Save your TextGrid before deleting tiers.
+:::
+
+1. Click tier menu
+2. Select "Delete tier"
+3. Confirm deletion
+
+## Boundary Management
+
+### Adding Boundaries
+
+**Double-click method:**
+
+1. Double-click on the active tier at the desired time position
+2. A boundary appears, splitting the interval
+
+**Enter key method:**
+
+1. Click on the spectrogram to place the cursor at the desired time
+2. Press Enter to add a boundary at the cursor position on the active tier
+
+::: {.callout-tip}
+## Quick Annotation Workflow
+
+1. Click the Play button to play audio
+2. Press Escape when you hear a boundary
+3. Double-click on tier to add boundary at cursor, or press Enter
+4. Repeat for all boundaries
+:::
+
+### Moving Boundaries
+
+1. Click and hold a boundary marker
+2. Drag left or right to the new position
+3. Release to place
+
+**Precision:**
+
+- Zoom in (scroll wheel) for fine-grained adjustment
+- Cursor position indicator shows exact time
+
+**Linked boundaries:** with **Annotation > Move Linked Boundaries** ticked
+(the default; Ozen remembers your choice), dragging a boundary also moves
+the boundaries of the other tiers that sit at the same time (within 1 ms):
+a word's end moves with its last phone's end, an utterance's start with its
+first word's. A boundary never passes a neighbouring boundary of any of the
+tiers it moves, and the whole move is one undo step. Untick it to move one
+tier's boundary on its own.
+
+### Boundary Snapping
+
+When adding or moving boundaries, they snap to boundaries on upper tiers within a 15ms threshold. Tiers whose boundaries are moving along (linked boundaries) are not snapped to. Double-clicking near an existing boundary on a different tier will snap to that time, maintaining alignment. A boundary can then be dragged to a different location if desired.
+
+### Removing Boundaries
+
+**Right-click menu:**
+
+1. Right-click on a boundary marker
+2. Select "Remove boundary"
+3. Adjacent intervals merge
+
+**Hover and delete:**
+
+1. Hover over a boundary (it highlights in orange)
+2. Press the Delete key to remove it
+
+::: {.callout-note}
+## Undo Support
+
+All boundary operations (add, move, remove) can be undone with Ctrl+Z (Cmd+Z on Mac), and redone with Ctrl+Shift+Z or Ctrl+Y (Cmd+Shift+Z on Mac). The global undo system tracks operations across both annotations and data points in reverse chronological order.
+:::
+
+## Text Editing
+
+### Labeling Intervals
+
+**Click to select and type:**
+
+1. Click on an interval to select it (it highlights)
+2. Type your label (IPA, orthography, tags, etc.)
+3. Press Enter or click elsewhere to finalize the edit
+4. Press Escape to deselect without changing the label
+
+Backspace deletes characters from the current label. The text editor finalizes on focus loss, so clicking on a different interval or the spectrogram saves the current edit.
+
+### Unicode and IPA Support
+
+Full Unicode support for linguistic transcription:
+
+```
+[ˈhɛloʊ] - IPA transcription
+你好 - Chinese characters
+```
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| Double-click tier | Add boundary at position |
+| Enter | Add boundary at cursor position (when no interval selected) |
+| Enter | Finalize text edit (when editing interval) |
+| Escape | Deselect interval / cancel |
+| Delete | Remove hovered boundary (highlighted in orange) |
+| Ctrl+Z / Cmd+Z | Undo |
+| Ctrl+Shift+Z or Ctrl+Y / Cmd+Shift+Z | Redo |
+| 1-5 | Switch to tier 1-5 |
+| Ctrl+S | Save TextGrid |
+| Ctrl+Shift+S | Save TextGrid As... |
+
+See [Keyboard Shortcuts Reference](../reference/keyboard-shortcuts.html) for complete list.
+
+## Undo System
+
+Ozen features a global undo system that tracks operations across annotations, data points and audio cut / paste (Edit > Undo, Edit > Redo):
+
+**Undoable operations:**
+
+- Adding boundaries
+- Removing boundaries
+- Moving boundaries
+- Editing interval text
+- Adding / removing / moving data points
+- Audio cut and paste
+- Edits to a .mzd document
+
+**Non-undoable operations:**
+
+- Adding/removing tiers (permanent)
+- Loading files
+
+::: {.callout-tip}
+## Global Undo and Redo
+
+The undo stack tracks operations from both annotations and data points in reverse chronological order. Pressing Ctrl+Z (Cmd+Z on Mac) undoes the most recent operation regardless of which subsystem it belongs to. Ctrl+Shift+Z or Ctrl+Y (Cmd+Shift+Z on Mac) redoes the last undone one; a redone boundary move brings the review rows that share it along again. Any new action clears the redo history, as do loading a file and opening or closing a .mzd document.
+:::
+
+## Saving and Exporting
+
+### Save (Ctrl+S)
+
+**File > Save** writes the current annotations to the associated TextGrid path. If no path has been set yet (new annotations), this behaves like Save As.
+
+### Save As (Ctrl+Shift+S)
+
+**File > Save As...** opens a native file dialog to choose a save location. The TextGrid is saved in short format (Praat-compatible, UTF-8 encoding).
+
+**Filename convention:**
+
+- Match TextGrid filename to audio: `speaker01.wav` + `speaker01.TextGrid`
+
+### Auto-Save
+
+Ozen automatically saves a backup every 60 seconds while annotations are loaded. The auto-save file is written alongside the TextGrid (with an `.autosave` extension) and is cleaned up on a successful manual save.
+
+The interval is configurable via `annotation.autosave_interval` in the config file (value in milliseconds).
+
+![Export TextGrid interface](../screenshots/tutorial-06-export-textgrid.png)
+
+## Annotation Documents (.mzd) {#mzd}
+
+A `.mzd` file is an **annotation document**: a recording's utterances, the words
+inside them and the phones inside the words, in one readable file. Unlike a
+TextGrid, it keeps the hierarchy, records who set each time (the aligner, or
+a person), and logs who edited the file. Ozen opens and saves it the way it
+does a TextGrid:
+
+- **Open:** **File > Open TextGrid / .mzd...** accepts `.mzd` files (plain or
+  gzipped, YAML or JSON). The tiers show `words`, one utterance tier per
+  speaker, and `phones`. A dashed grey line on the words or phones tier marks
+  an utterance's or word's edge: move it on that tier.
+- **Save:** **File > Save** (Ctrl+S) writes the document back to its `.mzd`;
+  **Save As...** writes it elsewhere. **File > Export Document as
+  TextGrid...** writes its tiers as a Praat TextGrid.
+
+Editing works as usual, and every change is checked against the document's
+rules; a change that would break them (a phone outside its word, two words
+overlapping) is not made, and the status bar says why.
+
+| Action | In a .mzd document |
+|--------|--------------------|
+| Drag a boundary | Moves the edges there, as one change when you let go. A word's edge and its first or last phone's edge (and an utterance's edge and its words') always move together, whatever **Move Linked Boundaries** says (the option is greyed out while a document is open). The time is marked as set by a person. |
+| Type a phone label | A substitution by a person; typing the original symbol back undoes it. |
+| Clear a phone's label | The phone is marked deleted by a person (it stays in the word's pronunciation). |
+| Type a word | The word's text; its phones stay, and become its pronunciation. |
+| Clear a word's or utterance's label | Removes it (a word with its phones). |
+| Type into an empty stretch | Adds an utterance (utterance tier), a word (words tier, inside an utterance) or a phone (phones tier, inside a word) filling it. |
+| Double-click (or Enter) inside an object | Splits the utterance or word there; a phone is cut in two (the second half a copy to relabel). |
+| Remove the boundary between two utterances or words | Joins them. |
+| Right-click a phone → *Fuse /x/ into the next / previous phone* | Coalescence: its sound is realised by that neighbour (e.g. the `d` of *did* in the `jh` of *you*). It becomes a deleted slot tied to the neighbour, which takes over its stretch (across a word edge, the word boundary moves with it). |
+
+**Deleted phones are shown** on the phones tier as small boxes at the top,
+where they would be: `(d)` in a dashed box for a deleted phone, `d‿` (or
+`‿d`) in a solid box joined to the edge of the phone that realises it when
+it is fused. Hover for who deleted it; right-click a box for */x/: realised by the next
+phone* or *the previous phone* (fuse), */x/: not realised (unfuse)*, or
+*/x/: restore at the selection* (drag on the waveform first). Each of these is one undo step.
+
+Tiers can't be added, renamed or removed while a document is open (they come
+from its structure), and audio cut / paste is refused (it would shift the
+document's times). **Annotation > Document (.mzd)** holds the document's own
+actions:
+
+- **Ratify Selected Times**: a person checked the selected (clicked)
+  utterance's, word's or phone's times and keeps them; the next alignment
+  will not move them.
+- **Restore Deleted Phone at Selection...**: puts a deleted phone back over
+  the selected stretch (drag on the waveform first).
+- **Place Untimed Word / Phone at Selection...**: gives a word or phone
+  without times yet (a partial alignment) the selected times.
+- **Editor Name...**: the name your edits are logged under (asked the first
+  time, then remembered). **Edit Log...** shows the file's `edits` list: one
+  entry per editing session, with who, the tool and the number of changes.
+
+Each change is one undo step (Ctrl+Z), and undo brings the document back as
+it was. The format is defined by the aligner (`docs/aligner-doc.md` in its
+repository); Ozen and Ozen-web share its MIT core.
+
+In review mode a `.mzd` may stand wherever a TextGrid does: in the table's
+`textgrid` column, or as a recording's companion (`<stem>.mzd` is found
+before `<stem>.TextGrid`). An edited document is saved with the review as
+`<stem>.review.mzd`, never turned into a TextGrid.
+
+## Integration with Data Points
+
+Data points automatically capture annotation labels at their time position:
+
+**Example TSV export:**
+```
+time    freq    pitch  F1    label_words  label_phones
+1.234   720     245    720   "cat"        "æ"
+1.567   1240    250    850   "sat"        "æ"
+```
+
+This enables correlation analysis between acoustic measurements and annotation categories.
+
+See [Data Points](data-points.html) for details.
+
+## Best Practices
+
+### Tier Organization
+
+**Hierarchical structure:**
+
+1. **Top tier**: Largest units (utterances, phrases)
+2. **Middle tiers**: Intermediate units (words, syllables)
+3. **Bottom tiers**: Smallest units (phones, events)
+
+**Alignment:**
+
+- Keep boundaries aligned across tiers when appropriate
+- Use boundary snapping for consistent segmentation
+
+### Labeling Conventions
+
+**Be consistent:**
+
+- Decide on transcription convention (IPA, ARPABET, orthography)
+- Use same labels for same sounds
+- Document conventions in separate file
+
+**Common systems:**
+
+- **IPA**: Universal phonetic transcription
+- **ARPABET**: ASCII-friendly phoneme set
+- **X-SAMPA**: ASCII IPA alternative
+- **Orthography**: Plain text spelling
+
+### File Management
+
+**Naming:**
+
+- Match TextGrid filename to audio: `speaker01.wav` + `speaker01.TextGrid`
+- Use consistent naming across corpus
+
+**Backup:**
+
+- Save frequently during annotation (Ctrl+S)
+- Auto-save provides a safety net but is not a substitute for manual saves
+- Version control for large projects (Git)
+- Keep original audio files separate from annotations
+
+## Troubleshooting
+
+### TextGrid Won't Load
+
+**Problem**: Error loading `.TextGrid` file
+
+**Possible causes:**
+
+- File encoding (not UTF-8)
+- Malformed TextGrid format
+- Point tiers (not yet supported)
+
+**Solution:**
+
+- Re-export from Praat
+- Check file encoding (should be UTF-8)
+- Convert point tiers to interval tiers in Praat
+
+### Boundaries Not Snapping
+
+**Problem**: Boundaries won't align to other tiers
+
+**Solution:**
+
+- Boundaries must be within 15ms of an upper tier boundary to snap
+- Zoom in closer to boundary for precise placement
+- Manually align by dragging
+
+### Undo Not Working
+
+**Problem**: Ctrl+Z doesn't undo operation
+
+**Non-undoable operations:**
+
+- Adding/removing tiers
+- Loading files
+
+**Solution:**
+
+- Only annotation and data point edits are undoable
+- Save your TextGrid before tier operations
+
+## See Also
+
+- [Tutorial: Annotations](../tutorial/04-annotations.html) - Step-by-step guide
+- [Keyboard Shortcuts](../reference/keyboard-shortcuts.html) - Full shortcut reference
+- [File Formats](../reference/file-formats.html) - TextGrid format details
+- [Data Points](data-points.html) - Collecting measurements at annotations
