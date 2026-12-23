@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6. Exporting – Ozen</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../tutorial/05-data-collection.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-ce9c2f33b667e3b649f75e006dca3936.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Ozen</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../getting-started.html"> 
+<span class="menu-text">Getting Started</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../tutorial/index.html" aria-current="page"> 
+<span class="menu-text">Tutorial</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-features" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Features</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-features">    
+        <li>
+    <a class="dropdown-item" href="../features/overview.html">
+ <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/spectrogram.html">
+ <span class="dropdown-text">Spectrogram</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/waveform.html">
+ <span class="dropdown-text">Waveform</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/annotations.html">
+ <span class="dropdown-text">Annotations</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/acoustic-overlays.html">
+ <span class="dropdown-text">Acoustic Overlays</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/data-points.html">
+ <span class="dropdown-text">Data Points</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/audio-playback.html">
+ <span class="dropdown-text">Audio Playback</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/keyboard-shortcuts.html">
+ <span class="dropdown-text">Keyboard Shortcuts</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../reference/configuration.html">
+ <span class="dropdown-text">Configuration</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/ucpresearch/ozen"> <i class="bi bi-github" role="img" aria-label="GitHub repository">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../tutorial/index.html">Complete Workflow</a></li><li class="breadcrumb-item"><a href="../tutorial/06-exporting.html">6. Exporting</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Complete Workflow</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Complete Tutorial</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/01-loading-audio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Loading Audio</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/02-exploring-audio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Exploring Audio</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/03-acoustic-analysis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Acoustic Analysis</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/04-annotations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Annotations</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/05-data-collection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Data Collection</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tutorial/06-exporting.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">6. Exporting</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
+  <li><a href="#saving-annotations-textgrid" id="toc-saving-annotations-textgrid" class="nav-link" data-scroll-target="#saving-annotations-textgrid">Saving Annotations (TextGrid)</a>
+  <ul class="collapse">
+  <li><a href="#save-and-save-as" id="toc-save-and-save-as" class="nav-link" data-scroll-target="#save-and-save-as">Save and Save As</a></li>
+  <li><a href="#auto-save" id="toc-auto-save" class="nav-link" data-scroll-target="#auto-save">Auto-Save</a></li>
+  <li><a href="#textgrid-file-contents" id="toc-textgrid-file-contents" class="nav-link" data-scroll-target="#textgrid-file-contents">TextGrid File Contents</a></li>
+  <li><a href="#opening-textgrids-in-praat" id="toc-opening-textgrids-in-praat" class="nav-link" data-scroll-target="#opening-textgrids-in-praat">Opening TextGrids in Praat</a></li>
+  </ul></li>
+  <li><a href="#exporting-annotations-tsv" id="toc-exporting-annotations-tsv" class="nav-link" data-scroll-target="#exporting-annotations-tsv">Exporting Annotations (TSV)</a></li>
+  <li><a href="#importing-textgrids" id="toc-importing-textgrids" class="nav-link" data-scroll-target="#importing-textgrids">Importing TextGrids</a></li>
+  <li><a href="#exporting-data-points-tsv" id="toc-exporting-data-points-tsv" class="nav-link" data-scroll-target="#exporting-data-points-tsv">Exporting Data Points (TSV)</a>
+  <ul class="collapse">
+  <li><a href="#full-export" id="toc-full-export" class="nav-link" data-scroll-target="#full-export">Full Export</a></li>
+  <li><a href="#quick-copy-to-clipboard" id="toc-quick-copy-to-clipboard" class="nav-link" data-scroll-target="#quick-copy-to-clipboard">Quick Copy to Clipboard</a></li>
+  <li><a href="#tsv-file-contents" id="toc-tsv-file-contents" class="nav-link" data-scroll-target="#tsv-file-contents">TSV File Contents</a></li>
+  <li><a href="#analyzing-tsv-data" id="toc-analyzing-tsv-data" class="nav-link" data-scroll-target="#analyzing-tsv-data">Analyzing TSV Data</a></li>
+  </ul></li>
+  <li><a href="#importing-data-points-tsv" id="toc-importing-data-points-tsv" class="nav-link" data-scroll-target="#importing-data-points-tsv">Importing Data Points (TSV)</a></li>
+  <li><a href="#exporting-publication-figures" id="toc-exporting-publication-figures" class="nav-link" data-scroll-target="#exporting-publication-figures">Exporting Publication Figures</a>
+  <ul class="collapse">
+  <li><a href="#from-the-gui" id="toc-from-the-gui" class="nav-link" data-scroll-target="#from-the-gui">From the GUI</a></li>
+  <li><a href="#from-the-command-line" id="toc-from-the-command-line" class="nav-link" data-scroll-target="#from-the-command-line">From the Command Line</a></li>
+  </ul></li>
+  <li><a href="#printing" id="toc-printing" class="nav-link" data-scroll-target="#printing">Printing</a></li>
+  <li><a href="#recommended-workflow" id="toc-recommended-workflow" class="nav-link" data-scroll-target="#recommended-workflow">Recommended Workflow</a></li>
+  <li><a href="#batch-processing-multiple-files" id="toc-batch-processing-multiple-files" class="nav-link" data-scroll-target="#batch-processing-multiple-files">Batch Processing Multiple Files</a></li>
+  <li><a href="#practice-exercises" id="toc-practice-exercises" class="nav-link" data-scroll-target="#practice-exercises">Practice Exercises</a></li>
+  <li><a href="#troubleshooting" id="toc-troubleshooting" class="nav-link" data-scroll-target="#troubleshooting">Troubleshooting</a></li>
+  <li><a href="#whats-next" id="toc-whats-next" class="nav-link" data-scroll-target="#whats-next">What’s Next?</a>
+  <ul class="collapse">
+  <li><a href="#continue-learning" id="toc-continue-learning" class="nav-link" data-scroll-target="#continue-learning">Continue Learning</a></li>
+  <li><a href="#get-involved" id="toc-get-involved" class="nav-link" data-scroll-target="#get-involved">Get Involved</a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/ucpresearch/ozen/edit/main/tutorial/06-exporting.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/ucpresearch/ozen/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../tutorial/index.html">Complete Workflow</a></li><li class="breadcrumb-item"><a href="../tutorial/06-exporting.html">6. Exporting</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">6. Exporting</h1>
+<p class="subtitle lead">Save your annotations and data for analysis</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>After annotating audio and collecting data points, you’ll want to export your work for:</p>
+<ul>
+<li><strong>Long-term storage</strong> (save your annotations)</li>
+<li><strong>Further analysis</strong> (statistical analysis in R, Python, Praat)</li>
+<li><strong>Sharing</strong> (collaborate with colleagues)</li>
+<li><strong>Publication</strong> (create figures for papers and presentations)</li>
+</ul>
+<p>Ozen supports several export formats:</p>
+<ol type="1">
+<li><strong>TextGrid</strong> (Praat format) – For annotations</li>
+<li><strong>TSV</strong> (Tab-Separated Values) – For annotations, data points, and measurements</li>
+<li><strong>PNG / PDF / SVG / EPS</strong> – For publication-quality figures</li>
+</ol>
+</section>
+<section id="saving-annotations-textgrid" class="level2">
+<h2 class="anchored" data-anchor-id="saving-annotations-textgrid">Saving Annotations (TextGrid)</h2>
+<p>TextGrid is the standard format for time-aligned annotations, compatible with Praat.</p>
+<section id="save-and-save-as" class="level3">
+<h3 class="anchored" data-anchor-id="save-and-save-as">Save and Save As</h3>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p><strong>Create some annotations</strong> (section 4) if you haven’t already</p></li>
+<li><p><strong>File &gt; Save</strong> (Ctrl+S) saves to the current TextGrid path</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../screenshots/tutorial-06-export-textgrid.png" class="screenshot img-fluid figure-img"></p>
+<figcaption>TextGrid export dialog</figcaption>
+</figure>
+</div></li>
+<li><p><strong>File &gt; Save As…</strong> (Ctrl+Shift+S) lets you choose a new file path</p></li>
+<li><p>If no path has been set yet, <strong>Save</strong> behaves like <strong>Save As</strong> and prompts you for a location</p></li>
+<li><p>The default filename is based on your audio file (e.g., <code>recording.TextGrid</code> for <code>recording.wav</code>)</p></li>
+</ol>
+</div>
+</section>
+<section id="auto-save" class="level3">
+<h3 class="anchored" data-anchor-id="auto-save">Auto-Save</h3>
+<p>Ozen automatically saves a backup copy every 60 seconds to a <code>.autosave</code> file (e.g., <code>recording.TextGrid.autosave</code>). If Ozen closes unexpectedly, look for this file to recover your work.</p>
+</section>
+<section id="textgrid-file-contents" class="level3">
+<h3 class="anchored" data-anchor-id="textgrid-file-contents">TextGrid File Contents</h3>
+<p>A TextGrid file contains:</p>
+<ul>
+<li>All annotation tiers (interval and point tiers)</li>
+<li>All boundaries and their time positions</li>
+<li>All interval labels</li>
+</ul>
+<p><strong>Example TextGrid content:</strong></p>
+<pre><code>File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 2.451
+tiers? &lt;exists&gt;
+size = 2
+
+item [1]:
+    class = "IntervalTier"
+    name = "words"
+    xmin = 0
+    xmax = 2.451
+    intervals: size = 3
+        intervals [1]:
+            xmin = 0
+            xmax = 0.523
+            text = "hello"
+        intervals [2]:
+            xmin = 0.523
+            xmax = 1.234
+            text = "world"
+        intervals [3]:
+            xmin = 1.234
+            xmax = 2.451
+            text = ""</code></pre>
+</section>
+<section id="opening-textgrids-in-praat" class="level3">
+<h3 class="anchored" data-anchor-id="opening-textgrids-in-praat">Opening TextGrids in Praat</h3>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p>Open <strong>Praat</strong></p></li>
+<li><p>Go to <strong>Read &gt; Read from file…</strong></p></li>
+<li><p>Select your TextGrid file</p></li>
+<li><p>Open the corresponding audio file</p></li>
+<li><p>Select both (Shift+click) and choose <strong>View &amp; Edit</strong></p></li>
+<li><p>Your annotations appear in Praat’s editor</p></li>
+</ol>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Keep audio and TextGrid files in the same directory with matching names (e.g., <code>audio.wav</code> and <code>audio.TextGrid</code>) for easy loading in both Praat and Ozen.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="exporting-annotations-tsv" class="level2">
+<h2 class="anchored" data-anchor-id="exporting-annotations-tsv">Exporting Annotations (TSV)</h2>
+<p>You can also export annotations as tab-separated values:</p>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p><strong>Create some annotations</strong> if you haven’t already</p></li>
+<li><p><strong>File &gt; Export TSV…</strong></p></li>
+<li><p><strong>Choose a location</strong> and filename</p></li>
+<li><p><strong>Click “Save”</strong></p></li>
+</ol>
+</div>
+<p>This is useful for importing annotation data directly into spreadsheets or analysis scripts.</p>
+</section>
+<section id="importing-textgrids" class="level2">
+<h2 class="anchored" data-anchor-id="importing-textgrids">Importing TextGrids</h2>
+<p>You can load existing TextGrid files into Ozen in two ways:</p>
+<p><strong>From the menu:</strong></p>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p><strong>Load an audio file</strong> first (section 1)</p></li>
+<li><p><strong>File &gt; Open TextGrid / .mzd…</strong></p></li>
+<li><p><strong>Select a TextGrid file</strong></p></li>
+<li><p>The tiers and annotations appear in Ozen</p></li>
+</ol>
+</div>
+<p><strong>From the command line:</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> ozen audio.wav annotations.TextGrid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The TextGrid must match the audio duration. If durations don’t match, some annotations may be truncated or extended.</p>
+</div>
+</div>
+</section>
+<section id="exporting-data-points-tsv" class="level2">
+<h2 class="anchored" data-anchor-id="exporting-data-points-tsv">Exporting Data Points (TSV)</h2>
+<p>TSV (Tab-Separated Values) files are perfect for statistical analysis in R, Python, SPSS, or Excel.</p>
+<section id="full-export" class="level3">
+<h3 class="anchored" data-anchor-id="full-export">Full Export</h3>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p><strong>Add some data points</strong> (section 5) if you haven’t already</p></li>
+<li><p><strong>File &gt; Export Point Information…</strong></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../screenshots/tutorial-06-export-tsv.png" class="screenshot img-fluid figure-img"></p>
+<figcaption>TSV export menu</figcaption>
+</figure>
+</div></li>
+<li><p><strong>Choose a location</strong> and filename (e.g., <code>vowel-data.tsv</code>)</p></li>
+<li><p><strong>Click “Save”</strong></p></li>
+</ol>
+</div>
+<p>The full export includes all acoustic measurements plus annotation columns. Annotations are looked up at export time, so they always reflect your current labels. The dialog remembers your last export directory.</p>
+</section>
+<section id="quick-copy-to-clipboard" class="level3">
+<h3 class="anchored" data-anchor-id="quick-copy-to-clipboard">Quick Copy to Clipboard</h3>
+<p>Press <strong>Ctrl+C</strong> (or Cmd+C on macOS) to copy all data points to the clipboard as tab-separated text. This copies only measurements from <strong>visible overlays</strong> – it respects which overlay checkboxes are currently enabled. The data is sorted by time and ready to paste directly into a spreadsheet.</p>
+</section>
+<section id="tsv-file-contents" class="level3">
+<h3 class="anchored" data-anchor-id="tsv-file-contents">TSV File Contents</h3>
+<p>A TSV file contains one row per data point with columns for:</p>
+<ul>
+<li><strong>time</strong> – Time position (seconds)</li>
+<li><strong>frequency</strong> – Frequency where you clicked (Hz)</li>
+<li><strong>pitch</strong> – Fundamental frequency (Hz)</li>
+<li><strong>intensity</strong> – Intensity (dB)</li>
+<li><strong>f1, f2, f3, f4</strong> – Formant frequencies (Hz)</li>
+<li><strong>b1, b2, b3, b4</strong> – Formant bandwidths (Hz)</li>
+<li><strong>hnr</strong> – Harmonics-to-Noise Ratio (dB)</li>
+<li><strong>cog</strong> – Center of Gravity (Hz)</li>
+<li><strong>spectral_tilt</strong> – Spectral tilt (dB/octave)</li>
+<li><strong>a1_p0</strong> – A1-P0 measure</li>
+<li><strong>[tier_name]</strong> – One column per annotation tier (labels at that time)</li>
+</ul>
+<p><strong>Example TSV:</strong></p>
+<pre><code>time    frequency   pitch   intensity   f1  f2  f3  f4  phones  words
+0.234   1500    156 72  678 1234    2890    3654    i   see
+0.567   1200    234 68  543 987 2567    3234    u   two
+0.891   1400    198 71  698 1324    2678    3456    æ   cats</code></pre>
+</section>
+<section id="analyzing-tsv-data" class="level3">
+<h3 class="anchored" data-anchor-id="analyzing-tsv-data">Analyzing TSV Data</h3>
+<p><strong>In R:</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read data</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">read.delim</span>(<span class="st">"vowel-data.tsv"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot F1 vs F2</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(data, <span class="fu">aes</span>(<span class="at">x =</span> f2, <span class="at">y =</span> f1, <span class="at">label =</span> phones)) <span class="sc">+</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>() <span class="sc">+</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_reverse</span>() <span class="sc">+</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reverse</span>() <span class="sc">+</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Vowel Space"</span>, <span class="at">x =</span> <span class="st">"F2 (Hz)"</span>, <span class="at">y =</span> <span class="st">"F1 (Hz)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>In Python:</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Read data</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pd.read_csv(<span class="st">'vowel-data.tsv'</span>, sep<span class="op">=</span><span class="st">'</span><span class="ch">\t</span><span class="st">'</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot F1 vs F2</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">6</span>))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, row <span class="kw">in</span> data.iterrows():</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    plt.text(row[<span class="st">'f2'</span>], row[<span class="st">'f1'</span>], row[<span class="st">'phones'</span>])</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>plt.gca().invert_xaxis()</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>plt.gca().invert_yaxis()</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'F2 (Hz)'</span>)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'F1 (Hz)'</span>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'Vowel Space'</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>In Excel:</strong></p>
+<ol type="1">
+<li>Open Excel</li>
+<li>File &gt; Open &gt; Select TSV file</li>
+<li>Data imports into columns</li>
+<li>Create scatter plot (F1 vs F2)</li>
+<li>Add data labels (vowel symbols)</li>
+</ol>
+<div class="callout-try">
+<p><strong>Try this:</strong> Export your data points, open in Excel, and create a simple scatter plot of F1 (y-axis) vs F2 (x-axis). Each point represents a vowel!</p>
+</div>
+</section>
+</section>
+<section id="importing-data-points-tsv" class="level2">
+<h2 class="anchored" data-anchor-id="importing-data-points-tsv">Importing Data Points (TSV)</h2>
+<p>You can re-import previously exported data points:</p>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p><strong>Load the same audio file</strong> that you used when creating the data points</p></li>
+<li><p><strong>File &gt; Import Point Information…</strong></p></li>
+<li><p><strong>Select your TSV file</strong></p></li>
+<li><p>Data points appear on the spectrogram</p></li>
+</ol>
+</div>
+<p>Duplicate points (same time and frequency) are automatically skipped during import.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>TSV import requires matching audio files. If the audio is different, time positions may not align correctly.</p>
+</div>
+</div>
+</section>
+<section id="exporting-publication-figures" class="level2">
+<h2 class="anchored" data-anchor-id="exporting-publication-figures">Exporting Publication Figures</h2>
+<p>Ozen can export the current view as a publication-quality figure.</p>
+<section id="from-the-gui" class="level3">
+<h3 class="anchored" data-anchor-id="from-the-gui">From the GUI</h3>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p>Set up your view: zoom to the region of interest, enable the overlays you want to show</p></li>
+<li><p><strong>File &gt; Export Figure…</strong></p></li>
+<li><p>Configure the export settings:</p>
+<ul>
+<li><strong>Output path</strong>: PNG, PDF, SVG, or EPS</li>
+<li><strong>Overlays</strong>: which acoustic tracks to include</li>
+<li><strong>Time range</strong>: visible range or custom start/end</li>
+<li><strong>DPI</strong>: resolution (300 for print, 150 for screen)</li>
+<li><strong>Dimensions</strong>: width and height in inches</li>
+<li><strong>Colormap</strong>: spectrogram colormap</li>
+<li><strong>Legend</strong>: add overlay names and value ranges</li>
+<li><strong>Font</strong>: font family for all text</li>
+<li><strong>Title</strong>: optional figure title</li>
+</ul></li>
+<li><p><strong>Click “Export”</strong></p></li>
+</ol>
+</div>
+</section>
+<section id="from-the-command-line" class="level3">
+<h3 class="anchored" data-anchor-id="from-the-command-line">From the Command Line</h3>
+<p>The offline renderer produces the same figures without launching the GUI:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> ozen.render audio.wav <span class="at">-o</span> fig.png <span class="at">--overlays</span> pitch,formants <span class="at">--legend</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This is useful for batch figure generation, server environments, and scripting. Run <code>python -m ozen.render --man</code> for the full manual, or see the key options:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> ozen.render AUDIO_FILE <span class="at">-o</span> OUTPUT <span class="pp">[</span><span class="ss">options</span><span class="pp">]</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--overlays</span>        Comma-separated overlays <span class="er">(</span><span class="ex">pitch,</span> formants, intensity, etc.<span class="kw">)</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--textgrid</span> FILE   TextGrid file for annotation tiers</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--tiers</span>           Comma-separated tier names to display</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--points</span> red=FILE Data point sets with colors <span class="er">(</span><span class="ex">name,</span> hex, or float<span class="kw">)</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--legend</span>          Add overlay legend</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--start/--end</span>     Time range <span class="er">(</span><span class="ex">seconds</span><span class="kw">)</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--dpi</span>             Resolution <span class="er">(</span><span class="ex">default</span> 150<span class="kw">)</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--width/--height</span>  Dimensions in inches</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--colormap</span>        Spectrogram colormap</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--font</span>            Font family</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--title</span>           Figure title</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="ex">-c/--config</span>       Config file</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  <span class="ex">--backend</span>         Acoustic analysis backend</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="printing" class="level2">
+<h2 class="anchored" data-anchor-id="printing">Printing</h2>
+<p>Use <strong>File &gt; Print…</strong> (Ctrl+P) to print the current view directly from Ozen.</p>
+</section>
+<section id="recommended-workflow" class="level2">
+<h2 class="anchored" data-anchor-id="recommended-workflow">Recommended Workflow</h2>
+<p>For a complete research workflow:</p>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p><strong>Load audio</strong> (section 1)</p></li>
+<li><p><strong>Create annotations</strong> with multiple tiers (section 4)</p>
+<ul>
+<li>Words tier</li>
+<li>Phones tier</li>
+<li>Any other tiers needed</li>
+</ul></li>
+<li><p><strong>Save frequently</strong> with Ctrl+S – Ozen also auto-saves every 60 seconds</p></li>
+<li><p><strong>Enable acoustic overlays</strong> (section 3)</p>
+<ul>
+<li>Pitch, Formants, Intensity</li>
+</ul></li>
+<li><p><strong>Add data points</strong> at measurement locations (section 5)</p>
+<ul>
+<li>Vowel midpoints</li>
+<li>Consonant landmarks</li>
+<li>Pitch points</li>
+</ul></li>
+<li><p><strong>Export TextGrid</strong> (File &gt; Save / Save As)</p>
+<ul>
+<li>Saves all tiers and labels</li>
+<li>Compatible with Praat</li>
+</ul></li>
+<li><p><strong>Export data points</strong> (File &gt; Export Point Information)</p>
+<ul>
+<li>Saves all data points with acoustic measurements</li>
+<li>Ready for statistical analysis</li>
+</ul></li>
+<li><p><strong>Export figures</strong> (File &gt; Export Figure) for papers or presentations</p></li>
+<li><p><strong>Organize your files:</strong></p>
+<pre><code>my-project/
+├── audio.wav
+├── audio.TextGrid
+├── data-points.tsv
+└── figures/
+    └── spectrogram.png</code></pre></li>
+</ol>
+</div>
+</section>
+<section id="batch-processing-multiple-files" class="level2">
+<h2 class="anchored" data-anchor-id="batch-processing-multiple-files">Batch Processing Multiple Files</h2>
+<p>For analyzing many files:</p>
+<div class="tutorial-steps">
+<ol type="1">
+<li><p>Analyze first file (load, annotate, collect data, export)</p></li>
+<li><p>Open next file (File &gt; Open Audio or Ctrl+O)</p></li>
+<li><p>Repeat annotation and data collection</p></li>
+<li><p>Export each file’s TextGrid and TSV</p></li>
+<li><p>Combine all TSV files in R or Python:</p></li>
+</ol>
+<p><strong>R:</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="at">pattern =</span> <span class="st">"*.tsv"</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(files, read.delim))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Python:</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> glob</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>files <span class="op">=</span> glob.glob(<span class="st">"*.tsv"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pd.concat([pd.read_csv(f, sep<span class="op">=</span><span class="st">'</span><span class="ch">\t</span><span class="st">'</span>) <span class="cf">for</span> f <span class="kw">in</span> files])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>For generating figures in batch, use the command-line renderer:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> wav <span class="kw">in</span> <span class="pp">*</span>.wav<span class="kw">;</span> <span class="cf">do</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="ex">python</span> <span class="at">-m</span> ozen.render <span class="st">"</span><span class="va">$wav</span><span class="st">"</span> <span class="at">-o</span> <span class="st">"</span><span class="va">${wav</span><span class="op">%</span>.wav<span class="va">}</span><span class="st">.png"</span> <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--textgrid</span> <span class="st">"</span><span class="va">${wav</span><span class="op">%</span>.wav<span class="va">}</span><span class="st">.TextGrid"</span> <span class="dt">\</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--overlays</span> pitch,formants <span class="at">--legend</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="cf">done</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="practice-exercises" class="level2">
+<h2 class="anchored" data-anchor-id="practice-exercises">Practice Exercises</h2>
+<ol type="1">
+<li><strong>Export and re-import a TextGrid</strong>
+<ul>
+<li>Create annotations</li>
+<li>Save with Ctrl+S</li>
+<li>Close and reopen the same audio file</li>
+<li>Open the TextGrid (File &gt; Open TextGrid / .mzd)</li>
+<li>Verify annotations reappear</li>
+</ul></li>
+<li><strong>Export data points and open in Excel</strong>
+<ul>
+<li>Create 3 data points</li>
+<li>Export with File &gt; Export Point Information</li>
+<li>Open in Excel or LibreOffice Calc</li>
+<li>Verify all columns are present</li>
+</ul></li>
+<li><strong>Quick copy to clipboard</strong>
+<ul>
+<li>Add data points with Pitch and Formants overlays visible</li>
+<li>Press Ctrl+C</li>
+<li>Paste into a spreadsheet – only visible overlay columns appear</li>
+</ul></li>
+<li><strong>Analyze in R or Python</strong> (if you know these languages)
+<ul>
+<li>Export TSV with formant data</li>
+<li>Plot F1 vs F2</li>
+<li>Color-code by vowel label</li>
+</ul></li>
+</ol>
+<div class="callout-try">
+<p><strong>Challenge:</strong> Create a complete mini-dataset:</p>
+<ol type="1">
+<li>Load 3 short audio files</li>
+<li>Annotate each with a “words” tier and a “phones” tier</li>
+<li>Add data points on all vowels</li>
+<li>Save 3 TextGrids and export 3 TSVs</li>
+<li>Combine TSVs in Excel/R/Python</li>
+<li>Plot a vowel space with all data</li>
+</ol>
+</div>
+</section>
+<section id="troubleshooting" class="level2">
+<h2 class="anchored" data-anchor-id="troubleshooting">Troubleshooting</h2>
+<p><strong>TextGrid won’t open in Praat:</strong></p>
+<ul>
+<li>Ensure the file extension is <code>.TextGrid</code> (not <code>.txt</code>)</li>
+<li>Check that the file isn’t empty (open in a text editor)</li>
+<li>Try re-exporting from Ozen with File &gt; Save As</li>
+</ul>
+<p><strong>TSV columns are misaligned in Excel:</strong></p>
+<ul>
+<li>Ensure file extension is <code>.tsv</code> (not <code>.txt</code>)</li>
+<li>When opening in Excel, choose “Tab” as delimiter</li>
+<li>Or use “Text to Columns” feature after opening</li>
+</ul>
+<p><strong>Imported TextGrid doesn’t match audio:</strong></p>
+<ul>
+<li>Verify audio duration matches TextGrid duration</li>
+<li>Check that you’re importing the correct TextGrid for this audio file</li>
+</ul>
+<p><strong>Data points export is empty:</strong></p>
+<ul>
+<li>Ensure you’ve added data points (section 5)</li>
+<li>Check that acoustic overlays are enabled</li>
+<li>Verify data points appear visually on the spectrogram</li>
+</ul>
+<p><strong>Export Figure produces blank output:</strong></p>
+<ul>
+<li>Make sure an audio file is loaded</li>
+<li>Check that the time range is valid</li>
+</ul>
+</section>
+<section id="whats-next" class="level2">
+<h2 class="anchored" data-anchor-id="whats-next">What’s Next?</h2>
+<p>Congratulations – you have completed the Ozen tutorial. You now know how to:</p>
+<ul>
+<li>Load audio files</li>
+<li>Navigate and explore audio</li>
+<li>View acoustic features</li>
+<li>Create multi-tier annotations</li>
+<li>Collect acoustic measurements</li>
+<li>Export data for analysis</li>
+<li>Generate publication figures</li>
+</ul>
+<section id="continue-learning" class="level3">
+<h3 class="anchored" data-anchor-id="continue-learning">Continue Learning</h3>
+<ul>
+<li><strong><a href="../features/overview.html">Features Documentation</a></strong> – Deep dive into all features</li>
+<li><strong><a href="../reference/keyboard-shortcuts.html">Keyboard Shortcuts Reference</a></strong> – Speed up your workflow</li>
+<li><strong><a href="../reference/configuration.html">Configuration Guide</a></strong> – Customize default settings</li>
+</ul>
+</section>
+<section id="get-involved" class="level3">
+<h3 class="anchored" data-anchor-id="get-involved">Get Involved</h3>
+<ul>
+<li><strong>Report bugs</strong>: <a href="https://github.com/ucpresearch/ozen/issues">GitHub Issues</a></li>
+<li><strong>Request features</strong>: <a href="https://github.com/ucpresearch/ozen/discussions">GitHub Discussions</a></li>
+<li><strong>Contribute</strong>: <a href="../development/setup.html">Development Guide</a></li>
+</ul>
+<hr>
+<p><strong>Navigation:</strong> <a href="05-data-collection.html">&lt; Previous: Data Collection</a> | <a href="index.html">Tutorial Overview</a> | <a href="../features/overview.html">Features Documentation &gt;</a></p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ucpresearch\.github\.io\/ozen");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            // default icon
+            link.classList.add("external");
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../tutorial/05-data-collection.html" class="pagination-link" aria-label="5. Data Collection">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">5. Data Collection</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Built with <a href="https://quarto.org/">Quarto</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/ucpresearch/ozen/edit/main/tutorial/06-exporting.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/ucpresearch/ozen/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p><a href="https://github.com/ucpresearch/ozen">GitHub</a> | <a href="https://github.com/ucpresearch/ozen/issues">Issues</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Annotations – Ozen</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../features/acoustic-overlays.html" rel="next">
+<link href="../features/waveform.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-ce9c2f33b667e3b649f75e006dca3936.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Ozen</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../getting-started.html"> 
+<span class="menu-text">Getting Started</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../tutorial/index.html"> 
+<span class="menu-text">Tutorial</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-features" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Features</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-features">    
+        <li>
+    <a class="dropdown-item" href="../features/overview.html">
+ <span class="dropdown-text">Overview</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/spectrogram.html">
+ <span class="dropdown-text">Spectrogram</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/waveform.html">
+ <span class="dropdown-text">Waveform</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/annotations.html">
+ <span class="dropdown-text">Annotations</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/acoustic-overlays.html">
+ <span class="dropdown-text">Acoustic Overlays</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/data-points.html">
+ <span class="dropdown-text">Data Points</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../features/audio-playback.html">
+ <span class="dropdown-text">Audio Playback</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/keyboard-shortcuts.html">
+ <span class="dropdown-text">Keyboard Shortcuts</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../reference/configuration.html">
+ <span class="dropdown-text">Configuration</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/ucpresearch/ozen"> <i class="bi bi-github" role="img" aria-label="GitHub repository">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../features/annotations.html">Annotations</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Features Overview</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/spectrogram.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Spectrogram</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/waveform.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Waveform</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/annotations.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Annotations</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/acoustic-overlays.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Acoustic Overlays</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/data-points.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Points</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../features/audio-playback.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Audio Playback</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
+  <li><a href="#key-features" id="toc-key-features" class="nav-link" data-scroll-target="#key-features">Key Features</a></li>
+  <li><a href="#loading-annotations" id="toc-loading-annotations" class="nav-link" data-scroll-target="#loading-annotations">Loading Annotations</a>
+  <ul class="collapse">
+  <li><a href="#from-the-command-line" id="toc-from-the-command-line" class="nav-link" data-scroll-target="#from-the-command-line">From the Command Line</a></li>
+  <li><a href="#from-the-file-menu" id="toc-from-the-file-menu" class="nav-link" data-scroll-target="#from-the-file-menu">From the File Menu</a></li>
+  </ul></li>
+  <li><a href="#tier-management" id="toc-tier-management" class="nav-link" data-scroll-target="#tier-management">Tier Management</a>
+  <ul class="collapse">
+  <li><a href="#adding-tiers" id="toc-adding-tiers" class="nav-link" data-scroll-target="#adding-tiers">Adding Tiers</a></li>
+  <li><a href="#switching-tiers" id="toc-switching-tiers" class="nav-link" data-scroll-target="#switching-tiers">Switching Tiers</a></li>
+  <li><a href="#tier-types" id="toc-tier-types" class="nav-link" data-scroll-target="#tier-types">Tier Types</a></li>
+  <li><a href="#deleting-tiers" id="toc-deleting-tiers" class="nav-link" data-scroll-target="#deleting-tiers">Deleting Tiers</a></li>
+  </ul></li>
+  <li><a href="#boundary-management" id="toc-boundary-management" class="nav-link" data-scroll-target="#boundary-management">Boundary Management</a>
+  <ul class="collapse">
+  <li><a href="#adding-boundaries" id="toc-adding-boundaries" class="nav-link" data-scroll-target="#adding-boundaries">Adding Boundaries</a></li>
+  <li><a href="#moving-boundaries" id="toc-moving-boundaries" class="nav-link" data-scroll-target="#moving-boundaries">Moving Boundaries</a></li>
+  <li><a href="#boundary-snapping" id="toc-boundary-snapping" class="nav-link" data-scroll-target="#boundary-snapping">Boundary Snapping</a></li>
+  <li><a href="#removing-boundaries" id="toc-removing-boundaries" class="nav-link" data-scroll-target="#removing-boundaries">Removing Boundaries</a></li>
+  </ul></li>
+  <li><a href="#text-editing" id="toc-text-editing" class="nav-link" data-scroll-target="#text-editing">Text Editing</a>
+  <ul class="collapse">
+  <li><a href="#labeling-intervals" id="toc-labeling-intervals" class="nav-link" data-scroll-target="#labeling-intervals">Labeling Intervals</a></li>
+  <li><a href="#unicode-and-ipa-support" id="toc-unicode-and-ipa-support" class="nav-link" data-scroll-target="#unicode-and-ipa-support">Unicode and IPA Support</a></li>
+  </ul></li>
+  <li><a href="#keyboard-shortcuts" id="toc-keyboard-shortcuts" class="nav-link" data-scroll-target="#keyboard-shortcuts">Keyboard Shortcuts</a></li>
+  <li><a href="#undo-system" id="toc-undo-system" class="nav-link" data-scroll-target="#undo-system">Undo System</a></li>
+  <li><a href="#saving-and-exporting" id="toc-saving-and-exporting" class="nav-link" data-scroll-target="#saving-and-exporting">Saving and Exporting</a>
+  <ul class="collapse">
+  <li><a href="#save-ctrls" id="toc-save-ctrls" class="nav-link" data-scroll-target="#save-ctrls">Save (Ctrl+S)</a></li>
+  <li><a href="#save-as-ctrlshifts" id="toc-save-as-ctrlshifts" class="nav-link" data-scroll-target="#save-as-ctrlshifts">Save As (Ctrl+Shift+S)</a></li>
+  <li><a href="#auto-save" id="toc-auto-save" class="nav-link" data-scroll-target="#auto-save">Auto-Save</a></li>
+  </ul></li>
+  <li><a href="#mzd" id="toc-mzd" class="nav-link" data-scroll-target="#mzd">Annotation Documents (.mzd)</a></li>
+  <li><a href="#integration-with-data-points" id="toc-integration-with-data-points" class="nav-link" data-scroll-target="#integration-with-data-points">Integration with Data Points</a></li>
+  <li><a href="#best-practices" id="toc-best-practices" class="nav-link" data-scroll-target="#best-practices">Best Practices</a>
+  <ul class="collapse">
+  <li><a href="#tier-organization" id="toc-tier-organization" class="nav-link" data-scroll-target="#tier-organization">Tier Organization</a></li>
+  <li><a href="#labeling-conventions" id="toc-labeling-conventions" class="nav-link" data-scroll-target="#labeling-conventions">Labeling Conventions</a></li>
+  <li><a href="#file-management" id="toc-file-management" class="nav-link" data-scroll-target="#file-management">File Management</a></li>
+  </ul></li>
+  <li><a href="#troubleshooting" id="toc-troubleshooting" class="nav-link" data-scroll-target="#troubleshooting">Troubleshooting</a>
+  <ul class="collapse">
+  <li><a href="#textgrid-wont-load" id="toc-textgrid-wont-load" class="nav-link" data-scroll-target="#textgrid-wont-load">TextGrid Won’t Load</a></li>
+  <li><a href="#boundaries-not-snapping" id="toc-boundaries-not-snapping" class="nav-link" data-scroll-target="#boundaries-not-snapping">Boundaries Not Snapping</a></li>
+  <li><a href="#undo-not-working" id="toc-undo-not-working" class="nav-link" data-scroll-target="#undo-not-working">Undo Not Working</a></li>
+  </ul></li>
+  <li><a href="#see-also" id="toc-see-also" class="nav-link" data-scroll-target="#see-also">See Also</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/ucpresearch/ozen/edit/main/features/annotations.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/ucpresearch/ozen/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Annotations</h1>
+<p class="subtitle lead">Multi-tier TextGrid annotation system</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="overview" class="level2">
+<h2 class="anchored" data-anchor-id="overview">Overview</h2>
+<p>Ozen provides a complete TextGrid-compatible annotation system for transcription, labeling, and segmentation. Create multi-tiered annotations with interval tiers, compatible with Praat.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../screenshots/tutorial-04-multitiered.png" class="img-fluid figure-img"></p>
+<figcaption>Multi-tier annotation example</figcaption>
+</figure>
+</div>
+</section>
+<section id="key-features" class="level2">
+<h2 class="anchored" data-anchor-id="key-features">Key Features</h2>
+<ul>
+<li><strong>Praat-compatible TextGrid</strong> - Import/export in TextGrid format (short and long)</li>
+<li><strong>Multi-tier support</strong> - Up to 5 annotation tiers (configurable via <code>annotation.max_tiers</code>)</li>
+<li><strong>Interval tiers</strong> - Segment audio into labeled intervals</li>
+<li><strong>Boundary editing</strong> - Add, remove, move boundaries with 15ms snap threshold</li>
+<li><strong>Text editing</strong> - Label intervals with text</li>
+<li><strong>Global undo / redo</strong> - Unified history across annotations, data points and audio cut / paste (undo Ctrl+Z / Cmd+Z; redo Ctrl+Shift+Z or Ctrl+Y / Cmd+Shift+Z)</li>
+<li><strong>Auto-save</strong> - Automatic save every 60 seconds (configurable via <code>annotation.autosave_interval</code>)</li>
+<li><strong>Keyboard workflow</strong> - Efficient shortcuts for rapid annotation</li>
+</ul>
+</section>
+<section id="loading-annotations" class="level2">
+<h2 class="anchored" data-anchor-id="loading-annotations">Loading Annotations</h2>
+<section id="from-the-command-line" class="level3">
+<h3 class="anchored" data-anchor-id="from-the-command-line">From the Command Line</h3>
+<p>Load a TextGrid file alongside an audio file at launch:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> ozen audio.wav annotations.TextGrid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Create default tiers with the <code>--tiers</code> flag:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> ozen audio.wav <span class="at">--tiers</span> words,phones</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="from-the-file-menu" class="level3">
+<h3 class="anchored" data-anchor-id="from-the-file-menu">From the File Menu</h3>
+<p><strong>File &gt; Open TextGrid / .mzd…</strong> opens a native file dialog to select a <code>.TextGrid</code> file or an <a href="#mzd">annotation document</a> (<code>.mzd</code>). Audio must be loaded first. A <code>.mzd</code> can also be given on the command line in place of the TextGrid (<code>python -m ozen audio.wav audio.mzd</code>).</p>
+<p><strong>Supported formats:</strong></p>
+<ul>
+<li>Short TextGrid format (quoted strings)</li>
+<li>Long TextGrid format (ooTextFile)</li>
+<li>Escaped quotes handled correctly (<code>""</code> preserved as <code>"</code>)</li>
+</ul>
+</section>
+</section>
+<section id="tier-management" class="level2">
+<h2 class="anchored" data-anchor-id="tier-management">Tier Management</h2>
+<section id="adding-tiers" class="level3">
+<h3 class="anchored" data-anchor-id="adding-tiers">Adding Tiers</h3>
+<p><strong>Via UI:</strong></p>
+<ol type="1">
+<li>Click “+ Add Tier” button</li>
+<li>Enter tier name (e.g., “words”, “phones”, “syllables”)</li>
+<li>Press Enter to create</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The maximum number of tiers is 5 by default. This limit is configurable via <code>annotation.max_tiers</code> in the config file.</p>
+</div>
+</div>
+<p><strong>Default tiers from config:</strong></p>
+<p>Set <code>annotation.default_tiers</code> in your config file to automatically create tiers when starting a new annotation:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">annotation</span><span class="kw">:</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">default_tiers</span><span class="kw">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> words</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> phones</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="switching-tiers" class="level3">
+<h3 class="anchored" data-anchor-id="switching-tiers">Switching Tiers</h3>
+<p>Press number keys <strong>1</strong> through <strong>5</strong> to switch to the corresponding tier. The active tier is highlighted.</p>
+</section>
+<section id="tier-types" class="level3">
+<h3 class="anchored" data-anchor-id="tier-types">Tier Types</h3>
+<p>Currently supported:</p>
+<ul>
+<li><strong>Interval tiers</strong> - Continuous segmentation with boundaries</li>
+</ul>
+</section>
+<section id="deleting-tiers" class="level3">
+<h3 class="anchored" data-anchor-id="deleting-tiers">Deleting Tiers</h3>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Tier deletion is permanent and cannot be undone. Save your TextGrid before deleting tiers.</p>
+</div>
+</div>
+<ol type="1">
+<li>Click tier menu</li>
+<li>Select “Delete tier”</li>
+<li>Confirm deletion</li>
+</ol>
+</section>
+</section>
+<section id="boundary-management" class="level2">
+<h2 class="anchored" data-anchor-id="boundary-management">Boundary Management</h2>
+<section id="adding-boundaries" class="level3">
+<h3 class="anchored" data-anchor-id="adding-boundaries">Adding Boundaries</h3>
+<p><strong>Double-click method:</strong></p>
+<ol type="1">
+<li>Double-click on the active tier at the desired time position</li>
+<li>A boundary appears, splitting the interval</li>
+</ol>
+<p><strong>Enter key method:</strong></p>
+<ol type="1">
+<li>Click on the spectrogram to place the cursor at the desired time</li>
+<li>Press Enter to add a boundary at the cursor position on the active tier</li>
+</ol>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Quick Annotation Workflow
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Click the Play button to play audio</li>
+<li>Press Escape when you hear a boundary</li>
+<li>Double-click on tier to add boundary at cursor, or press Enter</li>
+<li>Repeat for all boundaries</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="moving-boundaries" class="level3">
+<h3 class="anchored" data-anchor-id="moving-boundaries">Moving Boundaries</h3>
+<ol type="1">
+<li>Click and hold a boundary marker</li>
+<li>Drag left or right to the new position</li>
+<li>Release to place</li>
+</ol>
+<p><strong>Precision:</strong></p>
+<ul>
+<li>Zoom in (scroll wheel) for fine-grained adjustment</li>
+<li>Cursor position indicator shows exact time</li>
+</ul>
+<p><strong>Linked boundaries:</strong> with <strong>Annotation &gt; Move Linked Boundaries</strong> ticked (the default; Ozen remembers your choice), dragging a boundary also moves the boundaries of the other tiers that sit at the same time (within 1 ms): a word’s end moves with its last phone’s end, an utterance’s start with its first word’s. A boundary never passes a neighbouring boundary of any of the tiers it moves, and the whole move is one undo step. Untick it to move one tier’s boundary on its own.</p>
+</section>
+<section id="boundary-snapping" class="level3">
+<h3 class="anchored" data-anchor-id="boundary-snapping">Boundary Snapping</h3>
+<p>When adding or moving boundaries, they snap to boundaries on upper tiers within a 15ms threshold. Tiers whose boundaries are moving along (linked boundaries) are not snapped to. Double-clicking near an existing boundary on a different tier will snap to that time, maintaining alignment. A boundary can then be dragged to a different location if desired.</p>
+</section>
+<section id="removing-boundaries" class="level3">
+<h3 class="anchored" data-anchor-id="removing-boundaries">Removing Boundaries</h3>
+<p><strong>Right-click menu:</strong></p>
+<ol type="1">
+<li>Right-click on a boundary marker</li>
+<li>Select “Remove boundary”</li>
+<li>Adjacent intervals merge</li>
+</ol>
+<p><strong>Hover and delete:</strong></p>
+<ol type="1">
+<li>Hover over a boundary (it highlights in orange)</li>
+<li>Press the Delete key to remove it</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Undo Support
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>All boundary operations (add, move, remove) can be undone with Ctrl+Z (Cmd+Z on Mac), and redone with Ctrl+Shift+Z or Ctrl+Y (Cmd+Shift+Z on Mac). The global undo system tracks operations across both annotations and data points in reverse chronological order.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="text-editing" class="level2">
+<h2 class="anchored" data-anchor-id="text-editing">Text Editing</h2>
+<section id="labeling-intervals" class="level3">
+<h3 class="anchored" data-anchor-id="labeling-intervals">Labeling Intervals</h3>
+<p><strong>Click to select and type:</strong></p>
+<ol type="1">
+<li>Click on an interval to select it (it highlights)</li>
+<li>Type your label (IPA, orthography, tags, etc.)</li>
+<li>Press Enter or click elsewhere to finalize the edit</li>
+<li>Press Escape to deselect without changing the label</li>
+</ol>
+<p>Backspace deletes characters from the current label. The text editor finalizes on focus loss, so clicking on a different interval or the spectrogram saves the current edit.</p>
+</section>
+<section id="unicode-and-ipa-support" class="level3">
+<h3 class="anchored" data-anchor-id="unicode-and-ipa-support">Unicode and IPA Support</h3>
+<p>Full Unicode support for linguistic transcription:</p>
+<pre><code>[ˈhɛloʊ] - IPA transcription
+你好 - Chinese characters</code></pre>
+</section>
+</section>
+<section id="keyboard-shortcuts" class="level2">
+<h2 class="anchored" data-anchor-id="keyboard-shortcuts">Keyboard Shortcuts</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Shortcut</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Double-click tier</td>
+<td>Add boundary at position</td>
+</tr>
+<tr class="even">
+<td>Enter</td>
+<td>Add boundary at cursor position (when no interval selected)</td>
+</tr>
+<tr class="odd">
+<td>Enter</td>
+<td>Finalize text edit (when editing interval)</td>
+</tr>
+<tr class="even">
+<td>Escape</td>
+<td>Deselect interval / cancel</td>
+</tr>
+<tr class="odd">
+<td>Delete</td>
+<td>Remove hovered boundary (highlighted in orange)</td>
+</tr>
+<tr class="even">
+<td>Ctrl+Z / Cmd+Z</td>
+<td>Undo</td>
+</tr>
+<tr class="odd">
+<td>Ctrl+Shift+Z or Ctrl+Y / Cmd+Shift+Z</td>
+<td>Redo</td>
+</tr>
+<tr class="even">
+<td>1-5</td>
+<td>Switch to tier 1-5</td>
+</tr>
+<tr class="odd">
+<td>Ctrl+S</td>
+<td>Save TextGrid</td>
+</tr>
+<tr class="even">
+<td>Ctrl+Shift+S</td>
+<td>Save TextGrid As…</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../reference/keyboard-shortcuts.html">Keyboard Shortcuts Reference</a> for complete list.</p>
+</section>
+<section id="undo-system" class="level2">
+<h2 class="anchored" data-anchor-id="undo-system">Undo System</h2>
+<p>Ozen features a global undo system that tracks operations across annotations, data points and audio cut / paste (Edit &gt; Undo, Edit &gt; Redo):</p>
+<p><strong>Undoable operations:</strong></p>
+<ul>
+<li>Adding boundaries</li>
+<li>Removing boundaries</li>
+<li>Moving boundaries</li>
+<li>Editing interval text</li>
+<li>Adding / removing / moving data points</li>
+<li>Audio cut and paste</li>
+<li>Edits to a .mzd document</li>
+</ul>
+<p><strong>Non-undoable operations:</strong></p>
+<ul>
+<li>Adding/removing tiers (permanent)</li>
+<li>Loading files</li>
+</ul>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Global Undo and Redo
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The undo stack tracks operations from both annotations and data points in reverse chronological order. Pressing Ctrl+Z (Cmd+Z on Mac) undoes the most recent operation regardless of which subsystem it belongs to. Ctrl+Shift+Z or Ctrl+Y (Cmd+Shift+Z on Mac) redoes the last undone one; a redone boundary move brings the review rows that share it along again. Any new action clears the redo history, as do loading a file and opening or closing a .mzd document.</p>
+</div>
+</div>
+</section>
+<section id="saving-and-exporting" class="level2">
+<h2 class="anchored" data-anchor-id="saving-and-exporting">Saving and Exporting</h2>
+<section id="save-ctrls" class="level3">
+<h3 class="anchored" data-anchor-id="save-ctrls">Save (Ctrl+S)</h3>
+<p><strong>File &gt; Save</strong> writes the current annotations to the associated TextGrid path. If no path has been set yet (new annotations), this behaves like Save As.</p>
+</section>
+<section id="save-as-ctrlshifts" class="level3">
+<h3 class="anchored" data-anchor-id="save-as-ctrlshifts">Save As (Ctrl+Shift+S)</h3>
+<p><strong>File &gt; Save As…</strong> opens a native file dialog to choose a save location. The TextGrid is saved in short format (Praat-compatible, UTF-8 encoding).</p>
+<p><strong>Filename convention:</strong></p>
+<ul>
+<li>Match TextGrid filename to audio: <code>speaker01.wav</code> + <code>speaker01.TextGrid</code></li>
+</ul>
+</section>
+<section id="auto-save" class="level3">
+<h3 class="anchored" data-anchor-id="auto-save">Auto-Save</h3>
+<p>Ozen automatically saves a backup every 60 seconds while annotations are loaded. The auto-save file is written alongside the TextGrid (with an <code>.autosave</code> extension) and is cleaned up on a successful manual save.</p>
+<p>The interval is configurable via <code>annotation.autosave_interval</code> in the config file (value in milliseconds).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../screenshots/tutorial-06-export-textgrid.png" class="img-fluid figure-img"></p>
+<figcaption>Export TextGrid interface</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="mzd" class="level2">
+<h2 class="anchored" data-anchor-id="mzd">Annotation Documents (.mzd)</h2>
+<p>A <code>.mzd</code> file is an <strong>annotation document</strong>: a recording’s utterances, the words inside them and the phones inside the words, in one readable file. Unlike a TextGrid, it keeps the hierarchy, records who set each time (the aligner, or a person), and logs who edited the file. Ozen opens and saves it the way it does a TextGrid:</p>
+<ul>
+<li><strong>Open:</strong> <strong>File &gt; Open TextGrid / .mzd…</strong> accepts <code>.mzd</code> files (plain or gzipped, YAML or JSON). The tiers show <code>words</code>, one utterance tier per speaker, and <code>phones</code>. A dashed grey line on the words or phones tier marks an utterance’s or word’s edge: move it on that tier.</li>
+<li><strong>Save:</strong> <strong>File &gt; Save</strong> (Ctrl+S) writes the document back to its <code>.mzd</code>; <strong>Save As…</strong> writes it elsewhere. <strong>File &gt; Export Document as TextGrid…</strong> writes its tiers as a Praat TextGrid.</li>
+</ul>
+<p>Editing works as usual, and every change is checked against the document’s rules; a change that would break them (a phone outside its word, two words overlapping) is not made, and the status bar says why.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 71%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Action</th>
+<th>In a .mzd document</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Drag a boundary</td>
+<td>Moves the edges there, as one change when you let go. A word’s edge and its first or last phone’s edge (and an utterance’s edge and its words’) always move together, whatever <strong>Move Linked Boundaries</strong> says (the option is greyed out while a document is open). The time is marked as set by a person.</td>
+</tr>
+<tr class="even">
+<td>Type a phone label</td>
+<td>A substitution by a person; typing the original symbol back undoes it.</td>
+</tr>
+<tr class="odd">
+<td>Clear a phone’s label</td>
+<td>The phone is marked deleted by a person (it stays in the word’s pronunciation).</td>
+</tr>
+<tr class="even">
+<td>Type a word</td>
+<td>The word’s text; its phones stay, and become its pronunciation.</td>
+</tr>
+<tr class="odd">
+<td>Clear a word’s or utterance’s label</td>
+<td>Removes it (a word with its phones).</td>
+</tr>
+<tr class="even">
+<td>Type into an empty stretch</td>
+<td>Adds an utterance (utterance tier), a word (words tier, inside an utterance) or a phone (phones tier, inside a word) filling it.</td>
+</tr>
+<tr class="odd">
+<td>Double-click (or Enter) inside an object</td>
+<td>Splits the utterance or word there; a phone is cut in two (the second half a copy to relabel).</td>
+</tr>
+<tr class="even">
+<td>Remove the boundary between two utterances or words</td>
+<td>Joins them.</td>
+</tr>
+<tr class="odd">
+<td>Right-click a phone → <em>Fuse /x/ into the next / previous phone</em></td>
+<td>Coalescence: its sound is realised by that neighbour (e.g.&nbsp;the <code>d</code> of <em>did</em> in the <code>jh</code> of <em>you</em>). It becomes a deleted slot tied to the neighbour, which takes over its stretch (across a word edge, the word boundary moves with it).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Deleted phones are shown</strong> on the phones tier as small boxes at the top, where they would be: <code>(d)</code> in a dashed box for a deleted phone, <code>d‿</code> (or <code>‿d</code>) in a solid box joined to the edge of the phone that realises it when it is fused. Hover for who deleted it; right-click a box for <em>/x/: realised by the next phone</em> or <em>the previous phone</em> (fuse), <em>/x/: not realised (unfuse)</em>, or <em>/x/: restore at the selection</em> (drag on the waveform first). Each of these is one undo step.</p>
+<p>Tiers can’t be added, renamed or removed while a document is open (they come from its structure), and audio cut / paste is refused (it would shift the document’s times). <strong>Annotation &gt; Document (.mzd)</strong> holds the document’s own actions:</p>
+<ul>
+<li><strong>Ratify Selected Times</strong>: a person checked the selected (clicked) utterance’s, word’s or phone’s times and keeps them; the next alignment will not move them.</li>
+<li><strong>Restore Deleted Phone at Selection…</strong>: puts a deleted phone back over the selected stretch (drag on the waveform first).</li>
+<li><strong>Place Untimed Word / Phone at Selection…</strong>: gives a word or phone without times yet (a partial alignment) the selected times.</li>
+<li><strong>Editor Name…</strong>: the name your edits are logged under (asked the first time, then remembered). <strong>Edit Log…</strong> shows the file’s <code>edits</code> list: one entry per editing session, with who, the tool and the number of changes.</li>
+</ul>
+<p>Each change is one undo step (Ctrl+Z), and undo brings the document back as it was. The format is defined by the aligner (<code>docs/aligner-doc.md</code> in its repository); Ozen and Ozen-web share its MIT core.</p>
+<p>In review mode a <code>.mzd</code> may stand wherever a TextGrid does: in the table’s <code>textgrid</code> column, or as a recording’s companion (<code>&lt;stem&gt;.mzd</code> is found before <code>&lt;stem&gt;.TextGrid</code>). An edited document is saved with the review as <code>&lt;stem&gt;.review.mzd</code>, never turned into a TextGrid.</p>
+</section>
+<section id="integration-with-data-points" class="level2">
+<h2 class="anchored" data-anchor-id="integration-with-data-points">Integration with Data Points</h2>
+<p>Data points automatically capture annotation labels at their time position:</p>
+<p><strong>Example TSV export:</strong></p>
+<pre><code>time    freq    pitch  F1    label_words  label_phones
+1.234   720     245    720   "cat"        "æ"
+1.567   1240    250    850   "sat"        "æ"</code></pre>
+<p>This enables correlation analysis between acoustic measurements and annotation categories.</p>
+<p>See <a href="data-points.html">Data Points</a> for details.</p>
+</section>
+<section id="best-practices" class="level2">
+<h2 class="anchored" data-anchor-id="best-practices">Best Practices</h2>
+<section id="tier-organization" class="level3">
+<h3 class="anchored" data-anchor-id="tier-organization">Tier Organization</h3>
+<p><strong>Hierarchical structure:</strong></p>
+<ol type="1">
+<li><strong>Top tier</strong>: Largest units (utterances, phrases)</li>
+<li><strong>Middle tiers</strong>: Intermediate units (words, syllables)</li>
+<li><strong>Bottom tiers</strong>: Smallest units (phones, events)</li>
+</ol>
+<p><strong>Alignment:</strong></p>
+<ul>
+<li>Keep boundaries aligned across tiers when appropriate</li>
+<li>Use boundary snapping for consistent segmentation</li>
+</ul>
+</section>
+<section id="labeling-conventions" class="level3">
+<h3 class="anchored" data-anchor-id="labeling-conventions">Labeling Conventions</h3>
+<p><strong>Be consistent:</strong></p>
+<ul>
+<li>Decide on transcription convention (IPA, ARPABET, orthography)</li>
+<li>Use same labels for same sounds</li>
+<li>Document conventions in separate file</li>
+</ul>
+<p><strong>Common systems:</strong></p>
+<ul>
+<li><strong>IPA</strong>: Universal phonetic transcription</li>
+<li><strong>ARPABET</strong>: ASCII-friendly phoneme set</li>
+<li><strong>X-SAMPA</strong>: ASCII IPA alternative</li>
+<li><strong>Orthography</strong>: Plain text spelling</li>
+</ul>
+</section>
+<section id="file-management" class="level3">
+<h3 class="anchored" data-anchor-id="file-management">File Management</h3>
+<p><strong>Naming:</strong></p>
+<ul>
+<li>Match TextGrid filename to audio: <code>speaker01.wav</code> + <code>speaker01.TextGrid</code></li>
+<li>Use consistent naming across corpus</li>
+</ul>
+<p><strong>Backup:</strong></p>
+<ul>
+<li>Save frequently during annotation (Ctrl+S)</li>
+<li>Auto-save provides a safety net but is not a substitute for manual saves</li>
+<li>Version control for large projects (Git)</li>
+<li>Keep original audio files separate from annotations</li>
+</ul>
+</section>
+</section>
+<section id="troubleshooting" class="level2">
+<h2 class="anchored" data-anchor-id="troubleshooting">Troubleshooting</h2>
+<section id="textgrid-wont-load" class="level3">
+<h3 class="anchored" data-anchor-id="textgrid-wont-load">TextGrid Won’t Load</h3>
+<p><strong>Problem</strong>: Error loading <code>.TextGrid</code> file</p>
+<p><strong>Possible causes:</strong></p>
+<ul>
+<li>File encoding (not UTF-8)</li>
+<li>Malformed TextGrid format</li>
+<li>Point tiers (not yet supported)</li>
+</ul>
+<p><strong>Solution:</strong></p>
+<ul>
+<li>Re-export from Praat</li>
+<li>Check file encoding (should be UTF-8)</li>
+<li>Convert point tiers to interval tiers in Praat</li>
+</ul>
+</section>
+<section id="boundaries-not-snapping" class="level3">
+<h3 class="anchored" data-anchor-id="boundaries-not-snapping">Boundaries Not Snapping</h3>
+<p><strong>Problem</strong>: Boundaries won’t align to other tiers</p>
+<p><strong>Solution:</strong></p>
+<ul>
+<li>Boundaries must be within 15ms of an upper tier boundary to snap</li>
+<li>Zoom in closer to boundary for precise placement</li>
+<li>Manually align by dragging</li>
+</ul>
+</section>
+<section id="undo-not-working" class="level3">
+<h3 class="anchored" data-anchor-id="undo-not-working">Undo Not Working</h3>
+<p><strong>Problem</strong>: Ctrl+Z doesn’t undo operation</p>
+<p><strong>Non-undoable operations:</strong></p>
+<ul>
+<li>Adding/removing tiers</li>
+<li>Loading files</li>
+</ul>
+<p><strong>Solution:</strong></p>
+<ul>
+<li>Only annotation and data point edits are undoable</li>
+<li>Save your TextGrid before tier operations</li>
+</ul>
+</section>
+</section>
+<section id="see-also" class="level2">
+<h2 class="anchored" data-anchor-id="see-also">See Also</h2>
+<ul>
+<li><a href="../tutorial/04-annotations.html">Tutorial: Annotations</a> - Step-by-step guide</li>
+<li><a href="../reference/keyboard-shortcuts.html">Keyboard Shortcuts</a> - Full shortcut reference</li>
+<li><a href="../reference/file-formats.html">File Formats</a> - TextGrid format details</li>
+<li><a href="data-points.html">Data Points</a> - Collecting measurements at annotations</li>
+</ul>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/ucpresearch\.github\.io\/ozen");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            // default icon
+            link.classList.add("external");
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../features/waveform.html" class="pagination-link" aria-label="Waveform">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Waveform</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../features/acoustic-overlays.html" class="pagination-link" aria-label="Acoustic Overlays">
+        <span class="nav-page-text">Acoustic Overlays</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Built with <a href="https://quarto.org/">Quarto</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/ucpresearch/ozen/edit/main/features/annotations.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/ucpresearch/ozen/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p><a href="https://github.com/ucpresearch/ozen">GitHub</a> | <a href="https://github.com/ucpresearch/ozen/issues">Issues</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
